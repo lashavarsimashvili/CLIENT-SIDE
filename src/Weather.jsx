@@ -16,7 +16,7 @@ import {
 import { useApp } from './context'
 import { regions, towns } from './data'
 import { Select } from './ui'
-import { api } from './api'
+import { forecast } from './forecast'
 const symbol = (code, day = true) =>
   code < 2
     ? day
@@ -33,22 +33,22 @@ const symbol = (code, day = true) =>
             : CloudRain
 export function Weather({ large = false }) {
   const { city, setCity, modal } = useApp()
-  const [weather, set] = useState(null),
+  const [result, set] = useState(null),
     [retry, reload] = useState(0)
   useEffect(() => {
     let active = true
-    api
-      .get('/weather/' + city)
+    forecast(city)
       .then((w) => {
-        if (active) set(w)
+        if (active) set({ city, value: w })
       })
       .catch(() => {
-        if (active) set(false)
+        if (active) set({ city, value: false })
       })
     return () => {
       active = false
     }
   }, [city, retry])
+  const weather = result?.city === city ? result.value : null
   const c = weather?.current,
     I = c ? symbol(c.weather_code, c.is_day) : CloudSun
   const temp = c
@@ -104,10 +104,31 @@ export function Weather({ large = false }) {
             })}
           </div>
           <small>
-            დღის მაქსიმუმი ·{' '}
-            <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">
-              Open-Meteo
-            </a>
+            დღის მაქსიმუმი (°C) ·{' '}
+            {weather.source === 'met.no' ? (
+              <>
+                საათობრივი პროგნოზის შეჯამება ·{' '}
+                <a href="https://www.met.no/" target="_blank" rel="noreferrer">
+                  MET Norway
+                </a>{' '}
+                ·{' '}
+                <a
+                  href="https://creativecommons.org/licenses/by/4.0/"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  CC BY 4.0
+                </a>
+              </>
+            ) : (
+              <a
+                href="https://open-meteo.com/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Open-Meteo
+              </a>
+            )}
           </small>
         </>
       ) : weather === false ? (
@@ -118,7 +139,7 @@ export function Weather({ large = false }) {
             reload(retry + 1)
           }}
         >
-          პროგნოზი მიუწვდომელია · სცადე ხელახლა
+          პროგნოზი ვერ ჩაიტვირთა · სცადე ხელახლა
         </button>
       ) : (
         'იტვირთება…'

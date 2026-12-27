@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { api } from './api'
 import App from './App'
 import '@testing-library/jest-dom/vitest'
+vi.mock('./forecast', () => ({ forecast: async () => null }))
 vi.mock('./api', () => ({
   feed: async () => [],
   api: {
