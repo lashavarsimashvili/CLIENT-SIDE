@@ -2,11 +2,13 @@
 import { test, expect, vi, afterEach } from 'vitest'
 import { render, screen, fireEvent, cleanup } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
+import { api } from './api'
 import App from './App'
 import '@testing-library/jest-dom/vitest'
 vi.mock('./api', () => ({
   feed: async () => [],
   api: {
+    post: vi.fn(),
     get: async (path) =>
       path === '/catalog'
         ? {
@@ -88,4 +90,25 @@ test('chat', async () => {
   visit('home')
   fireEvent.click(screen.getByLabelText('ვაზი AI ასისტენტი'))
   expect(await screen.findByRole('dialog')).toBeVisible()
+})
+
+test('chat sends user and assistant roles on follow-up', async () => {
+  sessionStorage.setItem('token', 'test')
+  api.post.mockResolvedValueOnce({ text: 'First reply' }).mockResolvedValueOnce({ text: 'Second reply' })
+  visit('home')
+  await screen.findByText('პროფილი')
+  fireEvent.click(screen.getByLabelText('ვაზი AI ასისტენტი'))
+  const ask = (value) => {
+    fireEvent.change(screen.getByLabelText('შეკითხვა'), { target: { value } })
+    fireEvent.click(screen.getByLabelText('გაგზავნა'))
+  }
+  ask('First question')
+  await screen.findByText('First reply')
+  ask('Second question')
+  await screen.findByText('Second reply')
+  expect(api.post.mock.calls[0][1].history).toEqual([])
+  expect(api.post.mock.calls[1][1].history).toEqual([
+    { mine: true, text: 'First question' },
+    { mine: false, text: 'First reply' },
+  ])
 })

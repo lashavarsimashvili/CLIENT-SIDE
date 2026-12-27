@@ -346,9 +346,9 @@ function Chat({ upload = false }) {
         photo: photo || undefined,
         history: messages
           .slice(-6)
-          .map((m) => ({ ...m, text: m.text.slice(0, 3000) })),
+          .map((m) => ({ mine: m.mine === true, text: m.text.slice(0, 3000) })),
       })
-      setMessages((m) => [...m, { mine: true, text: q }, { text: result.text }])
+      setMessages((m) => [...m, { mine: true, text: q }, { mine: false, text: result.text }])
       change('')
       set('')
       if (upload) modal({ type: 'chat' })
