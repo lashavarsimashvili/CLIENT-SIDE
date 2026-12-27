@@ -60,7 +60,10 @@ export function Weather({ large = false }) {
     return (
       <button className="weather" onClick={() => modal({ type: 'weather' })}>
         {createElement(I, { color: '#ffcf71', size: 30 })}
-        <b>{temp}</b>
+        <b>
+          {weather?.stale ? '≈ ' : ''}
+          {temp}
+        </b>
         <span />
         <MapPin size={17} />
         {towns[city]}
@@ -80,6 +83,17 @@ export function Weather({ large = false }) {
       />
       {c ? (
         <>
+          {weather.stale && (
+            <small role="status">
+              განახლება ვერ მოხერხდა. ნაჩვენებია{' '}
+              {new Date(weather.fetchedAt).toLocaleTimeString('ka-GE', {
+                timeZone: 'Asia/Tbilisi',
+                hour: '2-digit',
+                minute: '2-digit',
+              })}{' '}
+              საათზე მიღებული პროგნოზი.
+            </small>
+          )}
           <div className="weatherBig">
             <div className="row">
               {createElement(I)}

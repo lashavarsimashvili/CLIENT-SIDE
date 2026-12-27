@@ -35,10 +35,23 @@ function checked(data) {
   return data
 }
 
+const dayInGeorgia = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'Asia/Tbilisi',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+})
+
 async function requestForecast(city) {
+  let backup
   try {
-    return checked(await api.get('/weather/' + city, { timeout: 9500 }))
+    const data = checked(await api.get('/weather/' + city, { timeout: 9500 }))
+    if (!data.stale) return data
+    backup = data
   } catch {
+    // The anonymous request below also handles Render timeouts and HTTP 503.
+  }
+  try {
     // Never use the authenticated Axios client for a third-party API.
     const [latitude, longitude] = cities[city]
     const params = new URLSearchParams({
@@ -60,17 +73,38 @@ async function requestForecast(city) {
     )
     if (!response.ok) throw new Error('Forecast unavailable')
     return checked(await response.json())
+  } catch (error) {
+    if (
+      backup &&
+      Date.now() - Date.parse(backup.fetchedAt) < 3600000 &&
+      backup.daily.time[0] === dayInGeorgia.format(Date.now())
+    )
+      return backup
+    throw error
   }
 }
 
 // The home widget and the dialog share the same in-flight request.
 export function forecast(city) {
   const existing = forecasts.get(city)
-  if (existing?.expires > Date.now()) return existing.promise
-  const promise = requestForecast(city).catch((error) => {
-    forecasts.delete(city)
-    throw error
-  })
-  forecasts.set(city, { promise, expires: Date.now() + 10 * 60 * 1000 })
-  return promise
+  const now = Date.now()
+  const day = dayInGeorgia.format(now)
+  if (existing?.expires > now && existing.day === day) return existing.promise
+  const entry = { day, expires: now + 10 * 60 * 1000 }
+  entry.promise = requestForecast(city)
+    .then((data) => {
+      if (data.stale) {
+        entry.expires = Math.min(
+          now + 60000,
+          Date.parse(data.fetchedAt) + 3600000,
+        )
+      }
+      return data
+    })
+    .catch((error) => {
+      if (forecasts.get(city) === entry) forecasts.delete(city)
+      throw error
+    })
+  forecasts.set(city, entry)
+  return entry.promise
 }

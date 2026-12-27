@@ -36,3 +36,39 @@ test('invalid responses are not cached and retry works', async () => {
   await expect(forecast(1)).rejects.toThrow()
   expect(await forecast(1)).toEqual(data)
 })
+test('fresh direct data takes priority over a cached server response', async () => {
+  api.get.mockResolvedValueOnce({ ...data, stale: true })
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue({ ok: true, json: async () => data }),
+  )
+  expect(await forecast(2)).toEqual(data)
+})
+test('provider outage uses labeled recent data only until the next Georgian day', async () => {
+  vi.useFakeTimers()
+  try {
+    vi.setSystemTime(new Date('2026-12-28T19:59:45Z'))
+    const backup = {
+      ...data,
+      stale: true,
+      fetchedAt: '2026-12-28T19:36:00Z',
+      daily: {
+        ...data.daily,
+        time: [
+          '2026-12-28',
+          '2026-12-29',
+          '2026-12-30',
+          '2026-12-31',
+          '2027-01-01',
+        ],
+      },
+    }
+    api.get.mockResolvedValue(backup)
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false }))
+    expect(await forecast(3)).toEqual(backup)
+    vi.setSystemTime(new Date('2026-12-28T20:00:01Z'))
+    await expect(forecast(3)).rejects.toThrow()
+  } finally {
+    vi.useRealTimers()
+  }
+})
