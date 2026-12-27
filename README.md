@@ -1,16 +1,24 @@
-# React + Vite
+﻿# მევენახის გზამკვლევი | CLIENT-SIDE
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+ქართული ვებაპლიკაცია ვენახის სამუშაოების დასაგეგმად, ჯიშების გასაცნობად და მევენახეებს შორის გამოცდილების გასაზიარებლად. პროდუქტების განყოფილება საჯარო განცხადებებსა და კონტაქტებს აჩვენებს. შეკვეთა და გადახდა არ მუშავდება.
 
-Currently, two official plugins are available:
+## გაშვება
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Node.js 24 და npm. ჯერ გაუშვი SERVER-SIDE-ის სერვერი. ამ საქაღალდეში შეასრულე `npm ci` და `npm run dev`. გახსენი Vite-ის მიერ დაბეჭდილი მისამართი. ნაგულისხმევი კლიენტის პორტია 5173, API-ის პორტია 5000.
 
-## React Compiler
+სხვა მისამართისთვის შექმენი `.env.development.local` და განსაზღვრე `VITE_API_URL`. მისამართი უნდა მთავრდებოდეს /api-ით. თუ სერვერს `npm run review` ბრძანებით უშვებ, გამოიყენე http://127.0.0.1:5050/api და გადატვირთე Vite. VITE_ ცვლადები საჯაროა. საიდუმლო მონაცემები მხოლოდ სერვერზე შეინახე.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## გამოყენება და არქიტექტურა
 
-## Expanding the ESLint configuration
+- React, React Router (HashRouter), Hooks, Context, Axios და ადაპტიური CSS. App.jsx მართავს მარშრუტებს, ანგარიშს და საერთო მდგომარეობას. Pages.jsx შეიცავს მთავარ გვერდს, პროფილს, ვენახსა და კატალოგებს. Community.jsx ფორუმს, განცხადებებსა და მართვის პანელს აერთიანებს. Dialogs.jsx შეიცავს ფორმებს და ჩატს. Weather.jsx იღებს ამინდის პროგნოზს. API მოთხოვნები გადის api.js-ზე.
+- საჯარო გვერდებია მთავარი, ჯიშები, მოვლა, კალენდარი, ფორუმი, პროდუქცია და ჩვენ შესახებ. დასაპოსტად, სამუშაოს მოსანიშნად, სანიშნეებისთვის, ვენახისთვის და AI-სთვის შედი ანგარიშში. ავტორიზაციის ნიშნული ინახება sessionStorage-ში. ჩატი მხოლოდ მიმდინარე ხედვის სესიის განმავლობაში ინახება მეხსიერებაში.
+- ერთი პროფილი ერთ ვენახს ინახავს. რეკომენდაციები ეფუძნება შერჩეულ ჯიშსა და თვეს. ამინდი რეგიონის შესაბამის ქალაქს ეხება. კალენდარი საორიენტაციოა. ჯიშები, სტატიები, ვაზის დაავადებების ცნობარი და თვეების სამუშაოები მოდის /api/catalog-იდან. ადმინისტრატორის პროფილიდან აირჩიე „მართვის პანელი“ და „გზამკვლევის მართვა“. ახალ ბაზაზე ჯერ გაუშვი სერვერის npm run seed. ფოტოები ილუსტრაციულია, ჯიშის იდენტიფიკაციისთვის მათ ნუ დაეყრდნობი.
+- ანგარიშის ადმინისტრატორად დანიშვნის ინსტრუქცია სერვერის README-შია. პანელი პროფილიდან იხსნება. მოდერაციის ღილაკები პირდაპირ პოსტებსა და განცხადებებზეა.
+- MongoDB-ის კოლექციები და REST API აღწერილია SERVER-SIDE/README.md-ში. კლიენტი მონაცემთა ბაზას პირდაპირ არ უკავშირდება.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## შემოწმება და Vercel
+
+`npm test` ამოწმებს React კომპონენტებს Vitest, jsdom და Testing Library-ის გამოყენებით. ქსელის პასუხები ამ ტესტებში იმიტირებულია. გაუშვი `npm run lint` და `npm run build`. Vercel-ში მიუთითე CLIENT-SIDE რეპოზიტორია, Vite, build ბრძანება `npm run build`, შედეგის საქაღალდე dist და Render-ის API მისამართი VITE_API_URL-ში. გადაამოწმე CORS სერვერზე. შეცვლილი გარემოს ცვლადის ასახვისთვის ხელახლა ააგე პროექტი.
+
+ამინდის წყაროა [Open-Meteo](https://open-meteo.com/). ფოტომასალა გენერირებულია პროექტისთვის. ქართული შრიფტების ლიცენზია და კომპონენტების ცნობები იხილე public/fonts-license.txt-ში. თიბისის ნიშანი უკავშირდება [თიბისი განათლებას](https://www.tbceducation.ge/).
+

@@ -1,0 +1,566 @@
+import { icon } from './icon'
+import { useState, useEffect, useRef } from 'react'
+
+import {
+  X,
+  CalendarDays,
+  Bookmark,
+  Camera,
+  Send,
+  Sparkles,
+  ImagePlus,
+  Eye,
+  EyeOff,
+} from 'lucide-react'
+import { months, regions } from './data.js'
+
+import { Weather } from './Weather'
+
+import { Avatar, Select } from './ui'
+import { useApp, current, img } from './context'
+import { api, fileData } from './api'
+
+function PhotoInput({ photo, set, required = false }) {
+  const [error, warn] = useState('')
+  return (
+    <label className="upload">
+      {photo ? <img src={photo} alt="არჩეული ფოტო" /> : <ImagePlus />}
+      {photo ? 'ფოტოს შეცვლა' : 'ფოტოს არჩევა'}
+      <input
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        onChange={(e) => {
+          let f = e.target.files[0]
+          if (!f) return
+          if (
+            f.size > 3145728 ||
+            !['image/png', 'image/jpeg', 'image/webp'].includes(f.type)
+          ) {
+            warn('აირჩიე JPG, PNG ან WebP, მაქსიმუმ 3 მბ.')
+            return
+          }
+          warn('')
+          fileData(f)
+            .then(set)
+            .catch((e) => warn(e.message))
+        }}
+      />
+      <small>
+        {error || (required ? 'JPG, PNG, WebP · 3 მბ-მდე' : 'არასავალდებულო')}
+      </small>
+    </label>
+  )
+}
+function Login({ register }) {
+  const { modal, dialog, notify, setUser, setCity } = useApp(),
+    [shown, see] = useState(false),
+    [err, warn] = useState(''),
+    [busy, pending] = useState(false)
+  async function submit(e) {
+    e.preventDefault()
+    const f = Object.fromEntries(new FormData(e.currentTarget))
+    if (register && !f.name.trim()) return warn('მიუთითე სახელი.')
+    if (
+      f.password.length < 8 ||
+      new TextEncoder().encode(f.password).length > 72
+    )
+      return warn(
+        'პაროლი უნდა შეიცავდეს მინიმუმ 8 სიმბოლოს და მაქსიმუმ 72 ბაიტს.',
+      )
+    pending(true)
+    try {
+      const { user, token } = await api.post(
+        register ? '/register' : '/login',
+        f,
+      )
+      sessionStorage.setItem('token', token)
+      setUser(user)
+      if (user.vine) setCity(regions.indexOf(user.vine.region))
+      modal(null)
+      notify('მოგესალმებით, ' + user.name)
+      if (dialog.next) dialog.next(user)
+    } catch (error) {
+      warn(error.message)
+    } finally {
+      pending(false)
+    }
+  }
+  return (
+    <form className="stack" onSubmit={submit}>
+      {register && (
+        <label>
+          სახელი და გვარი
+          <input name="name" required maxLength={42} autoComplete="name" />
+        </label>
+      )}
+      <label>
+        ელფოსტა
+        <input type="email" name="email" required autoComplete="email" />
+      </label>
+      <label>
+        პაროლი
+        <div className="pwd">
+          <input
+            type={shown ? 'text' : 'password'}
+            required
+            autoComplete={register ? 'new-password' : 'current-password'}
+            name="password"
+            placeholder="მინიმუმ 8 სიმბოლო"
+          />
+          {icon(shown ? EyeOff : Eye, 'პაროლის ჩვენება', () => see(!shown))}
+        </div>
+      </label>
+      {err && (
+        <div className="err" role="alert">
+          {err}
+        </div>
+      )}
+      <button disabled={busy} className="btn">
+        {busy ? 'იტვირთება…' : register ? 'რეგისტრაცია' : 'შესვლა'}
+      </button>
+      <button
+        type="button"
+        className="accent"
+        onClick={() =>
+          modal({ ...dialog, type: register ? 'login' : 'register' })
+        }
+      >
+        {register
+          ? 'უკვე გაქვს ანგარიში? შედი'
+          : 'არ გაქვს ანგარიში? დარეგისტრირდი'}
+      </button>
+    </form>
+  )
+}
+function Editor({ type, t }) {
+  const { grapes } = useApp()
+  const { modal, vine, saveProfile, notify, setCity, go, refresh } = useApp()
+  const plot = type === 'plot',
+    question = type === 'question',
+    [photo, set] = useState(t?.photo || ''),
+    [region, choose] = useState(t?.region || vine?.region || regions[0]),
+    [variety, select] = useState(vine?.variety || grapes[0]?.[0] || ''),
+    [cat, setCat] = useState(t?.category || (question ? 'მოვლა' : 'ყურძენი')),
+    [err, warn] = useState(''),
+    [busy, pending] = useState(false)
+  async function send(e) {
+    e.preventDefault()
+    const f = Object.fromEntries(new FormData(e.currentTarget))
+    if (!f.title.trim() || (!plot && !f.body.trim()))
+      return warn('შეავსე ყველა აუცილებელი ველი.')
+    pending(true)
+    try {
+      if (plot) {
+        await saveProfile({
+          vine: {
+            name: f.title.trim(),
+            region,
+            variety,
+            area: Number(f.amount),
+          },
+        })
+        setCity(regions.indexOf(region))
+        notify('ვენახი შენახულია')
+      } else {
+        const path = question ? '/questions' : '/listings'
+        const data = {
+          title: f.title,
+          body: f.body,
+          region,
+          category: cat,
+          photo: photo.startsWith('data:') ? photo : photo ? undefined : null,
+          ...(question ? {} : { price: Number(f.amount), contact: f.contact }),
+        }
+        if (t) await api.put(path + '/' + t.id, data)
+        else await api.post(path, data)
+        refresh()
+        go(question ? 'forum' : 'market')
+        notify(t ? 'ცვლილებები შენახულია' : 'გამოქვეყნდა')
+      }
+      modal(null)
+    } catch (error) {
+      warn(error.message)
+    } finally {
+      pending(false)
+    }
+  }
+  return (
+    <form className="stack" onSubmit={send}>
+      <label>
+        {plot ? 'ვენახის სახელი' : question ? 'შეკითხვა' : 'პროდუქტის სახელი'}
+        <input
+          required
+          maxLength={plot ? 80 : 105}
+          defaultValue={plot ? vine?.name : t?.title}
+          name="title"
+        />
+      </label>
+      {plot ? (
+        <Select
+          label="ვაზის ჯიში"
+          value={variety}
+          change={select}
+          options={grapes.map((g) => g[0])}
+        />
+      ) : (
+        <Select
+          label="კატეგორია"
+          value={cat}
+          change={setCat}
+          options={
+            question
+              ? ['მოვლა', 'რთველი', 'ჯიშები', 'სხვა']
+              : ['ყურძენი', 'ღვინო']
+          }
+        />
+      )}
+      <Select
+        label="რეგიონი"
+        options={regions}
+        value={region}
+        change={choose}
+      />
+      {!question && (
+        <label>
+          {plot
+            ? 'ფართობი (ჰა)'
+            : 'ფასი (₾ / ' + (cat === 'ღვინო' ? 'ბოთლი' : 'კგ') + ')'}
+          <input
+            required
+            name="amount"
+            min="0.01"
+            step="0.01"
+            type="number"
+            defaultValue={plot ? vine?.area : t?.price}
+          />
+        </label>
+      )}
+      {!question && !plot && (
+        <label>
+          ტელეფონი ან ელფოსტა
+          <input
+            required
+            name="contact"
+            maxLength={120}
+            defaultValue={t?.contact}
+          />
+          <small>საკონტაქტო ინფორმაცია საჯაროდ გამოჩნდება.</small>
+        </label>
+      )}
+      {!plot && (
+        <>
+          <label>
+            აღწერა
+            <textarea
+              name="body"
+              required
+              maxLength="1600"
+              defaultValue={t?.body}
+            />
+          </label>
+          <PhotoInput photo={photo} set={set} />
+          {photo && (
+            <button type="button" onClick={() => set('')}>
+              ფოტოს ამოღება
+            </button>
+          )}
+        </>
+      )}
+      {err && <div className="err">{err}</div>}
+      <button className="btn" disabled={busy}>
+        {busy ? 'ინახება…' : plot || t ? 'შენახვა' : 'გამოქვეყნება'}
+      </button>
+    </form>
+  )
+}
+function Product({ t }) {
+  return (
+    <div className="stack">
+      {t.photo && <img className="detailImg" src={t.photo} alt="" />}
+      <small>
+        {t.region} · {t.category}
+      </small>
+      <h3>
+        {t.price} ₾ / {t.category === 'ღვინო' ? 'ბოთლი' : 'კგ'}
+      </h3>
+      <p>{t.body}</p>
+      <div className="row">
+        <Avatar text={t.user} />
+        {t.user}
+      </div>
+      <a
+        className="btn soft"
+        href={(t.contact.includes('@') ? 'mailto:' : 'tel:') + t.contact}
+      >
+        {t.contact}
+      </a>
+    </div>
+  )
+}
+function Rename() {
+  const { user, modal, saveProfile } = useApp(),
+    [err, warn] = useState('')
+  return (
+    <form
+      className="stack"
+      onSubmit={async (e) => {
+        e.preventDefault()
+        try {
+          await saveProfile({ name: new FormData(e.currentTarget).get('name') })
+          modal(null)
+        } catch (error) {
+          warn(error.message)
+        }
+      }}
+    >
+      <label>
+        სახელი და გვარი
+        <input required name="name" maxLength={42} defaultValue={user.name} />
+      </label>
+      {err}
+      <button className="btn">შენახვა</button>
+    </form>
+  )
+}
+function Chat({ upload = false }) {
+  const { messages, setMessages, modal, user } = useApp(),
+    [typing, wait] = useState(false),
+    [text, change] = useState(''),
+    [photo, set] = useState(''),
+    [err, warn] = useState(''),
+    box = useRef()
+  async function send(q) {
+    if (!user) {
+      modal({
+        type: 'login',
+        next: () => modal({ type: upload ? 'photo' : 'chat' }),
+      })
+      return
+    }
+    if (!q.trim() || typing) return
+    wait(true)
+    warn('')
+    try {
+      const result = await api.post('/assistant', {
+        message: q,
+        photo: photo || undefined,
+        history: messages
+          .slice(-6)
+          .map((m) => ({ ...m, text: m.text.slice(0, 3000) })),
+      })
+      setMessages((m) => [...m, { mine: true, text: q }, { text: result.text }])
+      change('')
+      set('')
+      if (upload) modal({ type: 'chat' })
+    } catch (error) {
+      warn(error.message)
+    } finally {
+      wait(false)
+    }
+  }
+  useEffect(() => {
+    if (box.current) box.current.scrollTop = box.current.scrollHeight
+  }, [messages, typing, err])
+  const error = err && (
+    <p role="alert" className="err">
+      {err}
+    </p>
+  )
+  if (upload)
+    return (
+      <div className="stack">
+        <small>
+          ფოტო ანალიზისთვის გადაეცემა Google Gemini-ს. ნუ ატვირთავ პირად
+          მონაცემებს. სავარაუდო დიაგნოზი გადაამოწმე აგრონომთან.
+        </small>
+        <PhotoInput photo={photo} set={set} required />
+        {error}
+        <button
+          className="btn"
+          disabled={!photo || typing}
+          onClick={() =>
+            send('რა ნიშნები ჩანს ვაზის ამ ფოტოზე და რა გადავამოწმო?')
+          }
+        >
+          {typing ? 'მიმდინარეობს ანალიზი…' : 'ფოტოს ანალიზი'}
+        </button>
+      </div>
+    )
+  return (
+    <>
+      <div ref={box} className="conversation">
+        <small>
+          შეტყობინებები გადაეცემა Gemini-ს. რჩევები გადაამოწმე სპეციალისტთან.
+        </small>
+        <p>
+          გამარჯობა! მე ვაზი ვარ, შენი AI ასისტენტი. რა გაინტერესებს ვენახის
+          მოვლაზე?
+        </p>
+        {messages.map((m, i) => (
+          <p key={i} className={m.mine ? 'mine' : ''}>
+            {m.text}
+          </p>
+        ))}
+        {typing && <p>•••</p>}
+        {error}
+        <div className="suggest">
+          {!user ? (
+            <button onClick={() => send('')}>შესვლა ჩატის დასაწყებად</button>
+          ) : (
+            <button
+              disabled={typing}
+              onClick={() =>
+                send('რა სამუშაოებია ვენახში ამ თვეში? თვეა ' + months[current])
+              }
+            >
+              ამ თვის სამუშაოები
+            </button>
+          )}
+          <button disabled={typing} onClick={() => modal({ type: 'photo' })}>
+            <Camera size={16} />
+            ფოთლის შემოწმება
+          </button>
+        </div>
+      </div>
+      <form
+        className="chatBox"
+        onSubmit={(e) => {
+          e.preventDefault()
+          send(text)
+        }}
+      >
+        {icon(Camera, 'ატვირთე ფოტო', () => modal({ type: 'photo' }))}
+        <input
+          aria-label="შეკითხვა"
+          placeholder="დასვი კითხვა…"
+          disabled={!user}
+          maxLength={1500}
+          value={text}
+          onChange={(e) => change(e.target.value)}
+        />
+        <button
+          className="icon"
+          aria-label="გაგზავნა"
+          disabled={typing || !text.trim()}
+        >
+          <Send size={19} />
+        </button>
+      </form>
+    </>
+  )
+}
+
+function Detail({ a, care }) {
+  const { saved, toggle, needUser, modal } = useApp()
+  return (
+    <div className="stack">
+      <img className="detailImg" src={img[a[care ? 2 : 3]]} alt="" />
+      <small>{care ? a[1] : a[1] + ' · ' + a[2]}</small>
+      {care ? (
+        <>
+          <h3>{a[3]}</h3>
+          <p>{a[4]}</p>
+          {a[5] && (
+            <a className="accent" href={a[5]} target="_blank" rel="noreferrer">
+              წყარო · {new URL(a[5]).hostname}
+            </a>
+          )}
+          <button
+            className="btn soft"
+            onClick={() => needUser(() => toggle(a[0]))}
+          >
+            <Bookmark size={18} />
+            {saved.includes(a[0]) ? 'შენახულებიდან ამოღება' : 'სტატიის შენახვა'}
+          </button>
+        </>
+      ) : (
+        <>
+          <p>{a[4]}</p>
+          <a href="#/calendar" onClick={() => modal(null)} className="btn soft">
+            <CalendarDays size={18} />
+            სამუშაოების კალენდარი
+          </a>
+        </>
+      )}
+    </div>
+  )
+}
+export function Dialog() {
+  const { dialog, modal, mutate, go } = useApp(),
+    ref = useRef(),
+    { type, t } = dialog
+  const titles = {
+    product: t?.title,
+    rename: 'პროფილის შეცვლა',
+    login: 'შესვლა',
+    register: 'რეგისტრაცია',
+    weather: 'ამინდის პროგნოზი',
+    question: t ? 'შეცვალე კითხვა' : 'დასვი კითხვა',
+    delete: 'წავშალო ჩანაწერი?',
+    detail: dialog.a?.[0],
+    plot: 'ჩემი ვენახი',
+    listing: 'პროდუქტის დამატება',
+    photo: 'ვაზის დაავადებების ამოცნობა',
+    chat: 'ვაზი AI',
+  }
+  useEffect(() => {
+    const n = ref.current
+    n.showModal()
+    return () => n.close()
+  }, [])
+  return (
+    <dialog
+      ref={ref}
+      className={type === 'chat' ? 'chat' : ''}
+      onCancel={() => modal(null)}
+      onClick={(e) => {
+        if (e.target === ref.current) modal(null)
+      }}
+    >
+      <div className="dialogBody">
+        <div className="spread">
+          <h2>
+            {type === 'chat' && <Sparkles />}
+            {titles[type]}
+          </h2>
+          {icon(X, 'დახურვა', () => modal(null))}
+        </div>
+        {type === 'chat' ? (
+          <Chat />
+        ) : type === 'weather' ? (
+          <Weather large />
+        ) : type === 'detail' ? (
+          <Detail {...dialog} />
+        ) : type === 'photo' ? (
+          <Chat upload />
+        ) : type === 'product' ? (
+          <Product t={t} />
+        ) : type === 'rename' ? (
+          <Rename />
+        ) : type === 'login' || type === 'register' ? (
+          <Login register={type === 'register'} />
+        ) : type === 'delete' ? (
+          <div className="stack">
+            <p>{t.title}</p>
+            <button
+              className="btn red"
+              onClick={async () => {
+                modal(null)
+                if (
+                  (await mutate(() => api.delete(dialog.url), 'წაიშალა')) &&
+                  dialog.redirect
+                )
+                  go(dialog.redirect)
+              }}
+            >
+              წაშლა
+            </button>
+            <button onClick={() => modal(null)}>გაუქმება</button>
+          </div>
+        ) : (
+          <Editor type={type} t={t} />
+        )}
+      </div>
+    </dialog>
+  )
+}

@@ -1,0 +1,128 @@
+import { createElement } from 'react'
+import { useEffect, useState } from 'react'
+import {
+  Cloud,
+  CloudSun,
+  CloudRain,
+  Sun,
+  Moon,
+  Wind,
+  Droplets,
+  MapPin,
+  ChevronDown,
+  Snowflake,
+  CloudLightning,
+} from 'lucide-react'
+import { useApp } from './context'
+import { regions, towns } from './data'
+import { Select } from './ui'
+import { api } from './api'
+const symbol = (code, day = true) =>
+  code < 2
+    ? day
+      ? Sun
+      : Moon
+    : code === 2
+      ? CloudSun
+      : code < 50
+        ? Cloud
+        : code >= 95
+          ? CloudLightning
+          : code >= 71 && code <= 77
+            ? Snowflake
+            : CloudRain
+export function Weather({ large = false }) {
+  const { city, setCity, modal } = useApp()
+  const [weather, set] = useState(null),
+    [retry, reload] = useState(0)
+  useEffect(() => {
+    let active = true
+    api
+      .get('/weather/' + city)
+      .then((w) => {
+        if (active) set(w)
+      })
+      .catch(() => {
+        if (active) set(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [city, retry])
+  const c = weather?.current,
+    I = c ? symbol(c.weather_code, c.is_day) : CloudSun
+  const temp = c
+    ? Math.round(c.temperature_2m) + '°C'
+    : weather === false
+      ? 'ამინდი'
+      : '…'
+  if (!large)
+    return (
+      <button className="weather" onClick={() => modal({ type: 'weather' })}>
+        {createElement(I, { color: '#ffcf71', size: 30 })}
+        <b>{temp}</b>
+        <span />
+        <MapPin size={17} />
+        {towns[city]}
+        <ChevronDown size={16} />
+      </button>
+    )
+  return (
+    <div className="stack">
+      <Select
+        label="რეგიონი"
+        options={regions}
+        value={regions[city]}
+        change={(r) => {
+          set(null)
+          setCity(regions.indexOf(r))
+        }}
+      />
+      {c ? (
+        <>
+          <div className="weatherBig">
+            <div className="row">
+              {createElement(I)}
+              <strong>{temp}</strong>
+              {towns[city]}
+            </div>
+            <div className="row">
+              <Droplets size={18} /> ტენიანობა {c.relative_humidity_2m}%{' '}
+              <Wind size={18} /> {c.wind_speed_10m} კმ/სთ
+            </div>
+          </div>
+          <div className="forecast">
+            {weather.daily.time.map((date, i) => {
+              const D = symbol(weather.daily.weather_code[i])
+              return (
+                <div key={date}>
+                  <small>{date.slice(5).replace('-', '/')}</small>
+                  {createElement(D)}
+                  <b>{Math.round(weather.daily.temperature_2m_max[i])}°</b>
+                </div>
+              )
+            })}
+          </div>
+          <small>
+            დღის მაქსიმუმი ·{' '}
+            <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">
+              Open-Meteo
+            </a>
+          </small>
+        </>
+      ) : weather === false ? (
+        <button
+          className="btn"
+          onClick={() => {
+            set(null)
+            reload(retry + 1)
+          }}
+        >
+          პროგნოზი მიუწვდომელია · სცადე ხელახლა
+        </button>
+      ) : (
+        'იტვირთება…'
+      )}
+    </div>
+  )
+}
