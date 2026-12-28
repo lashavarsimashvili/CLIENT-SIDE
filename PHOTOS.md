@@ -22,6 +22,5 @@ The photos illustrate vineyard work and seasonal conditions. They do not verify 
 | `vineyard.webp` | [Lucas Gallone](https://unsplash.com/photos/rows-of-grapevines-in-a-sunlit-vineyard-DPNmKutv5D4) |
 | `white.webp` | [Patrick Langwallner](https://unsplash.com/photos/a-bunch-of-grapes-hanging-from-a-vine-dUxVGemBtxw) |
 | `winter.webp` | [Daniel Schild](https://unsplash.com/photos/snowy-vineyard-rows-with-bare-vines-and-distant-hills-hVVTVAJzMS0) |
-| `hero.webp` | [Giga Goriashvili](https://unsplash.com/photos/a-hat-on-top-of-a-wooden-pole-in-a-vineyard-D-BOHAM4FRc) |
 | `summer.webp` | [Wendell Shinn](https://unsplash.com/photos/green-grape-vine-farm-dWC-Nijufzo) |
 | `purple.webp` | [Al Elmes](https://unsplash.com/photos/shallow-focus-photography-of-bluberries-QTgOjDCiJEo) |
