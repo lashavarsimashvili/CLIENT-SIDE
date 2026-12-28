@@ -897,13 +897,26 @@ dialog::backdrop {
   font-size: 0.94rem;
 }
 .forecast {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 .forecast > div {
   display: grid;
   justify-items: center;
   gap: 9px;
+}
+.forecast b,
+.forecastNote strong {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.forecast b {
+  font-size: clamp(0.75rem, 3.65vw, 1rem);
+}
+.forecastNote strong {
+  font-size: 1rem;
+  color: var(--accent);
 }
 .upload {
   position: relative;

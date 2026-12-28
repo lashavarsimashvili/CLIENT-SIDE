@@ -17,6 +17,9 @@ import { useApp } from './context'
 import { regions, towns } from './data'
 import { Select } from './ui'
 import { forecast } from './forecast'
+
+const highTemp = (value) => Number(value.toFixed(1)) + '°C'
+
 const symbol = (code, day = true) =>
   code < 2
     ? day
@@ -105,20 +108,31 @@ export function Weather({ large = false }) {
               <Wind size={18} /> {c.wind_speed_10m} კმ/სთ
             </div>
           </div>
-          <div className="forecast">
+          <div
+            className="forecast"
+            role="group"
+            aria-label="ხუთი დღის მაქსიმუმები"
+          >
             {weather.daily.time.map((date, i) => {
               const D = symbol(weather.daily.weather_code[i])
               return (
                 <div key={date}>
-                  <small>{date.slice(5).replace('-', '/')}</small>
+                  <small>
+                    <time dateTime={date}>
+                      {i === 0
+                        ? 'დღეს'
+                        : date.slice(5).split('-').reverse().join('/')}
+                    </time>
+                  </small>
                   {createElement(D)}
-                  <b>{Math.round(weather.daily.temperature_2m_max[i])}°</b>
+                  <b>{highTemp(weather.daily.temperature_2m_max[i])}</b>
                 </div>
               )
             })}
           </div>
-          <small>
-            დღის მაქსიმუმი (°C) ·{' '}
+          <small className="forecastNote">
+            დღის მაქსიმუმი{' '}
+            <strong>{highTemp(weather.daily.temperature_2m_max[0])}</strong> ·{' '}
             {weather.source === 'met.no' ? (
               <>
                 საათობრივი პროგნოზის შეჯამება ·{' '}
