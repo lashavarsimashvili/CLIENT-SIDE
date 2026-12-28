@@ -23,7 +23,7 @@ import { months } from './data.js'
 
 import { Weather } from './Weather'
 import { Market, Forum } from './Community'
-import { Avatar, Find, Tabs, Empty } from './ui'
+import { Avatar, Find, Tabs, Empty, SiteLink } from './ui'
 import { useApp, current, img } from './context'
 
 import { sections, items, meta } from './navigation'
@@ -58,8 +58,8 @@ const slides = [
 ]
 export function Logo() {
   return (
-    <a
-      href="#/home"
+    <SiteLink
+      page="home"
       className="logo"
       aria-label="მევენახის გზამკვლევი — მთავარი"
     >
@@ -94,7 +94,7 @@ export function Logo() {
         <br />
         გზამკვლევი
       </span>
-    </a>
+    </SiteLink>
   )
 }
 function Vine() {
@@ -195,22 +195,22 @@ export function Header() {
                     {sections
                       .filter((_, i) => [0, 1, 5, 6].includes(i))
                       .map(([k, t, I]) => (
-                        <a href={'#/' + k} key={k}>
+                        <SiteLink page={k} key={k}>
                           <I size={18} />
                           {t}
-                        </a>
+                        </SiteLink>
                       ))}
                   </div>
                 )}
               </div>
             ) : (
-              <a
+              <SiteLink
                 key={id}
                 className={page === id ? 'active' : ''}
-                href={'#/' + id}
+                page={id}
               >
                 {meta[id]}
-              </a>
+              </SiteLink>
             ),
           )}
         </nav>
@@ -232,12 +232,12 @@ export function Header() {
       </div>
       {menu === 'mobile' && (
         <div className="drop mobnav">
-          <a href="#/home">მთავარი</a>
+          <SiteLink page="home">მთავარი</SiteLink>
           {sections.slice(0, -1).map(([k, t, I]) => (
-            <a href={'#/' + k} key={k}>
+            <SiteLink page={k} key={k}>
               <I size={19} />
               {t}
-            </a>
+            </SiteLink>
           ))}
           <div className="actions">{auth}</div>
         </div>
@@ -323,19 +323,19 @@ export function Home() {
         </h2>
         <div className="features">
           {sections.slice(0, 4).map(([id, title, Icon, pic]) => (
-            <a href={'#/' + id} className="feature" key={id}>
+            <SiteLink page={id} className="feature" key={id}>
               <img src={img[pic]} alt="" loading="lazy" />
               <span>
                 <Icon />
               </span>
               <h3>{title}</h3>
-            </a>
+            </SiteLink>
           ))}
         </div>
         <div className="split">
           <section>
             <h2>ამ თვის საქმეები</h2>
-            <a href="#/calendar" className="panel seasonal">
+            <SiteLink page="calendar" className="panel seasonal">
               <img src={img[seasonPhoto(current)]} alt="" loading="lazy" />
               <div className="pad">
                 <div className="row accent">
@@ -345,20 +345,20 @@ export function Home() {
                 <h3>{guide ? tasks[current][0] : 'კალენდრის ნახვა'}</h3>
                 {guide && <p>{tasks[current].slice(1).join(' • ')}</p>}
               </div>
-            </a>
+            </SiteLink>
           </section>
-          <section>
+          <section data-nosnippet="">
             <div className="spread">
               <h2>ფორუმი</h2>
-              <a href="#/forum" className="accent">
+              <SiteLink page="forum" className="accent">
                 ყველა კითხვა
-              </a>
+              </SiteLink>
             </div>
             {!questions.length && (
               <Empty>
                 {busy
                   ? 'იტვირთება…'
-                  : error || <a href="#/forum">დასვი პირველი კითხვა</a>}
+                  : error || <SiteLink page="forum">დასვი პირველი კითხვა</SiteLink>}
               </Empty>
             )}
             {questions.slice(0, 3).map((q) => (
@@ -430,7 +430,7 @@ function Catalog({ savedOnly = false }) {
                 <img src={img[a[care ? 2 : 3]]} alt="" />
                 <div className="pad">
                   <small>{care ? a[1] : a[1] + ' · ' + a[2]}</small>
-                  <h3>{a[0]}</h3>
+                  {savedOnly ? <h3>{a[0]}</h3> : <h2 className="cardTitle">{a[0]}</h2>}
                   {<p>{care ? a[3] : a[4]}</p>}
                 </div>
               </button>
@@ -601,7 +601,7 @@ function Profile() {
       <div className="panel pad spread">
         <div className="row">
           <Avatar text={user.name} />
-          <h3>{user.name}</h3>
+          <h2 className="cardTitle">{user.name}</h2>
         </div>
         <button className="btn soft" onClick={logout}>
           <LogOut size={18} />
@@ -613,25 +613,25 @@ function Profile() {
           სახელის შეცვლა
         </button>
         {user.role === 'admin' && (
-          <a className="btn" href="#/admin">
+          <SiteLink className="btn" page="admin">
             მართვის პანელი
-          </a>
+          </SiteLink>
         )}
       </div>
-      <a href="#/vine" className="accent">
+      <SiteLink page="vine" className="accent">
         ჩემი ვენახი
-      </a>
+      </SiteLink>
       <h2>ჩემი კითხვები</h2>
       {questions.some((t) => t.owner === user.id) ? (
         questions
           .filter((t) => t.owner === user.id)
           .map((t) => (
-            <a key={t.id} className="panel pad" href={'#/forum/' + t.id}>
+            <SiteLink key={t.id} className="panel pad" page={'forum/' + t.id}>
               {t.title}
-            </a>
+            </SiteLink>
           ))
       ) : (
-        <a href="#/forum">კითხვა ჯერ არ დაგისვამს. გახსენი ფორუმი.</a>
+        <SiteLink page="forum">კითხვა ჯერ არ დაგისვამს. გახსენი ფორუმი.</SiteLink>
       )}
       <h2>შენახული სტატიები</h2>
       <Catalog savedOnly />
@@ -643,7 +643,7 @@ export function Inside() {
   return (
     <div className="wrap inside">
       <div className="crumb">
-        <a href="#/home">მთავარი</a> / {meta[page]}
+        <SiteLink page="home">მთავარი</SiteLink> / {meta[page]}
       </div>
       <div className="spread pageTitle">
         <h1>
@@ -696,9 +696,9 @@ export function Inside() {
               აქ შეგიძლია დაგეგმო სეზონური საქმეები, მოძებნო ინფორმაცია ვაზის
               მოვლაზე, დასვა კითხვა და სხვებს საკუთარი მოსავალი გააცნო.
             </p>
-            <a className="accent" href="#/forum">
+            <SiteLink className="accent" page="forum">
               მევენახეთა ფორუმი
-            </a>
+            </SiteLink>
           </div>
         </div>
       )}

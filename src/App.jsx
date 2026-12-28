@@ -4,7 +4,7 @@ import { Sparkles } from 'lucide-react'
 import { regions } from './data.js'
 
 import { Admin } from './Community'
-import { Empty } from './ui'
+import { Empty, SiteLink } from './ui'
 import { ctx, img } from './context'
 import { api, feed } from './api'
 import {
@@ -14,14 +14,24 @@ import {
   useLocation,
   useNavigate,
 } from 'react-router-dom'
-import { sections, labels, meta } from './navigation'
+import { sections } from './navigation'
+import { hrefFor, legacyTarget, pageKey, updateHead } from './seo'
 import { Header, Logo, Home, Inside } from './Pages'
 import { Dialog } from './Dialogs'
 export default function App() {
+  const { hash } = useLocation()
+  const target = legacyTarget(hash)
+  return target ? <Navigate replace to={target} /> : <Site />
+}
+
+function Site() {
   const location = useLocation(),
     navigate = useNavigate()
-  const [, id, thread] = location.pathname.split('/')
-  const page = Object.hasOwn(labels, id) || id === 'admin' ? id : 'home'
+  const route = pageKey(location.pathname)
+  const page = route === 'thread' ? 'forum' : route
+  const thread = route === 'thread'
+    ? new URLSearchParams(location.search).get('id') || 'missing'
+    : undefined
   const [dark, setDark] = useState(localStorage.getItem('dark') === 'true'),
     [user, setUser] = useState(null),
     [dialog, modal] = useState(null),
@@ -93,7 +103,7 @@ export default function App() {
     clock.current = setTimeout(() => tell(''), 3500)
   }
   function go(p) {
-    navigate('/' + p)
+    navigate(hrefFor(p))
     window.scrollTo(0, 0)
   }
   function needUser(next) {
@@ -146,7 +156,7 @@ export default function App() {
     function close() {
       modal(null)
     }
-    window.addEventListener('hashchange', close)
+    window.addEventListener('popstate', close)
     window.addEventListener('expired', expired)
     if (sessionStorage.getItem('token'))
       api
@@ -160,7 +170,7 @@ export default function App() {
 
     return () => {
       window.removeEventListener('expired', expired)
-      window.removeEventListener('hashchange', close)
+      window.removeEventListener('popstate', close)
     }
   }, [])
   useEffect(() => {
@@ -189,8 +199,8 @@ export default function App() {
   }, [dark])
   useEffect(() => {
     window.scrollTo(0, 0)
-    document.title = (meta[page] || 'მართვა') + ' · მევენახის გზამკვლევი'
-  }, [page, thread])
+    updateHead(route)
+  }, [route, thread])
   const done = user?.done || [],
     saved = user?.saved || [],
     vine = user?.vine
@@ -247,7 +257,7 @@ export default function App() {
       }}
     >
       <Header key={page} />
-      <main key={location.pathname}>
+      <main key={location.pathname + location.search}>
         {error && (
           <div role="alert" className="wrap panel pad">
             {error} <button onClick={refresh}>ხელახლა ცდა</button>
@@ -265,8 +275,7 @@ export default function App() {
         ['grapes', 'calendar', 'care', 'vine', 'profile'].includes(page) ? (
           <Empty>{problem || 'იტვირთება…'}</Empty>
         ) : (
-          <Routes>
-            <Route index element={<Home />} />
+          <Routes location={'/' + page}>
             <Route path="home" element={<Home />} />
             <Route path="profile" element={guarded(<Inside />)} />
             <Route
@@ -282,20 +291,19 @@ export default function App() {
                 ),
               )}
             />
-            <Route path="forum/:thread" element={<Inside />} />
             {sections.slice(0, -1).map(([k]) => (
               <Route key={k} path={k} element={<Inside />} />
             ))}
-            <Route path="*" element={<Navigate to="/home" replace />} />
+            <Route path="*" element={<Empty>გვერდი ვერ მოიძებნა.</Empty>} />
           </Routes>
         )}
       </main>
       <footer>
         <div className="wrap foot">
           <Logo />
-          <a href="#/about">ჩვენ შესახებ</a>
-          <a href="#/vine">ჩემი ვენახი</a>
-          <a href="#/forum">ფორუმი</a>
+          <SiteLink page="about">ჩვენ შესახებ</SiteLink>
+          <SiteLink page="vine">ჩემი ვენახი</SiteLink>
+          <SiteLink page="forum">ფორუმი</SiteLink>
           <a
             href="https://www.tbceducation.ge/"
             target="_blank"

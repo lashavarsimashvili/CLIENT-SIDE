@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { Heart, MessageCircle, Trash2, Pencil } from 'lucide-react'
 import { api } from './api'
 import { useApp } from './context'
-import { Avatar, Empty, Find, Tabs } from './ui'
+import { Avatar, Empty, Find, Tabs, SiteLink } from './ui'
 export function Forum() {
   const { questions, thread, modal, needUser, user, mutate } = useApp()
   const [tab, set] = useState('ყველა'),
@@ -30,10 +30,10 @@ export function Forum() {
         </div>
         <Actions item={t} path="questions" />
       </div>
-      <a href={'#/forum/' + t.id}>
-        <h3>{t.title}</h3>
+      <SiteLink page={'forum/' + t.id}>
+        <h2 className="cardTitle">{t.title}</h2>
         <p>{t.body}</p>
-      </a>
+      </SiteLink>
       {t.photo && (
         <img
           loading="lazy"
@@ -54,14 +54,14 @@ export function Forum() {
           <Heart size={18} />
           {t.likes}
         </button>
-        <a href={'#/forum/' + t.id}>
+        <SiteLink page={'forum/' + t.id}>
           <MessageCircle size={18} />
           {t.replies.length} პასუხი
-        </a>
+        </SiteLink>
         {!thread && (
-          <a className="end accent" href={'#/forum/' + t.id}>
+          <SiteLink className="end accent" page={'forum/' + t.id}>
             უპასუხე
-          </a>
+          </SiteLink>
         )}
       </div>
     </article>
@@ -69,17 +69,17 @@ export function Forum() {
   if (thread && !q)
     return (
       <Empty>
-        <a href="#/forum">კითხვა ვერ მოიძებნა. დაბრუნდი ფორუმზე.</a>
+        <SiteLink page="forum">კითხვა ვერ მოიძებნა. დაბრუნდი ფორუმზე.</SiteLink>
       </Empty>
     )
   if (q)
     return (
       <div className="narrow stack">
-        <a href="#/forum" className="accent">
+        <SiteLink page="forum" className="accent">
           ყველა კითხვა
-        </a>
+        </SiteLink>
         {card(q)}
-        <h3>პასუხები ({q.replies.length})</h3>
+        <h2 className="cardTitle">პასუხები ({q.replies.length})</h2>
         {q.replies.map((r) => (
           <div key={r.id} className="row reply">
             <Avatar text={r.user} />
@@ -147,7 +147,7 @@ export function Forum() {
         />
         <Find text={query} update={search} hint="მოძებნე კითხვა" />
       </div>
-      <div className="stack narrow">
+      <div className="stack narrow" data-nosnippet="">
         {hits.length ? (
           hits.map(card)
         ) : (
@@ -198,7 +198,7 @@ export function Market() {
         <Find text={query} update={search} hint="პროდუქტი ან რეგიონი" />
       </div>
       {list.length ? (
-        <div className="grid">
+        <div className="grid" data-nosnippet="">
           {list.map((t) => (
             <div className="card panel" key={t.id}>
               <button onClick={() => modal({ type: 'product', t })}>
@@ -214,7 +214,7 @@ export function Market() {
                   <small>
                     {t.region} · {t.category}
                   </small>
-                  <h3>{t.title}</h3>
+                  <h2 className="cardTitle">{t.title}</h2>
                   <b className="accent">
                     {t.price} ₾ / {t.category === 'ღვინო' ? 'ბოთლი' : 'კგ'}
                   </b>
@@ -258,12 +258,12 @@ export function Admin() {
   return (
     <div className="stack">
       <div className="row">
-        <a className="btn" href="#/forum">
+        <SiteLink className="btn" page="forum">
           ფორუმის მართვა
-        </a>
-        <a className="btn" href="#/market">
+        </SiteLink>
+        <SiteLink className="btn" page="market">
           განცხადებების მართვა
-        </a>
+        </SiteLink>
       </div>
       <GuideAdmin />
       <h2>ანგარიშები</h2>

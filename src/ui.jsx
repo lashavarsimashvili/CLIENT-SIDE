@@ -1,4 +1,11 @@
 import { ChevronDown, Leaf, Search } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { hrefFor } from './seo'
+
+export function SiteLink({ page, ...props }) {
+  return <Link to={hrefFor(page)} {...props} />
+}
+
 export function Avatar({ text }) {
   return (
     <span className="avatar">
