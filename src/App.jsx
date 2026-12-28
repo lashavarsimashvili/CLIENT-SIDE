@@ -4,7 +4,7 @@ import { Sparkles } from 'lucide-react'
 import { regions } from './data.js'
 
 import { Admin } from './Community'
-import { Empty, SiteLink } from './ui'
+import { Empty, LoadStatus, SiteLink } from './ui'
 import { ctx, img } from './context'
 import { api, feed } from './api'
 import {
@@ -36,34 +36,47 @@ function Site() {
     [user, setUser] = useState(null),
     [dialog, modal] = useState(null),
     [city, setCity] = useState(0),
-    [questions, setQuestions] = useState([]),
-    [goods, setGoods] = useState([]),
+    [result, setResult] = useState(null),
     [messages, setMessages] = useState([]),
+    [saving, setSaving] = useState(''),
     [toast, tell] = useState(''),
     [tick, setTick] = useState(0),
-    [busy, pending] = useState(true),
-    [error, warn] = useState(''),
     [ready, start] = useState(!sessionStorage.getItem('token'))
+  const profile = page === 'profile' && !!user
+  const needsGuide =
+    ['home', 'grapes', 'calendar', 'care', 'vine'].includes(page) ||
+    profile ||
+    (page === 'admin' && user?.role === 'admin')
   const [guide, setGuide] = useState(null)
-  const [problem, report] = useState('')
+  const [guideError, report] = useState('')
+  const [attempt, retry] = useState(0)
+  function retryGuide() {
+    report('')
+    retry((value) => value + 1)
+  }
   const loadGuide = useCallback(async (signal) => {
-    try {
-      const data = await api.get('/catalog', {signal})
-      if (!data.grapes?.length || data.tasks?.length !== 12)
-        throw Error('კატალოგი არასრულია.')
-      setGuide(data)
-      report('')
-    } catch (e) {
-      if (signal?.aborted) return
-      report(e.message)
-      throw e
-    }
+    if (signal?.aborted) return
+    const data = await api.get('/catalog', { signal })
+    if (signal?.aborted) return
+    if (
+      !Array.isArray(data?.grapes) || !data.grapes.length ||
+      !Array.isArray(data.articles) || !Array.isArray(data.diseases) ||
+      !Array.isArray(data.tasks) || data.tasks.length !== 12
+    )
+      throw Error('კატალოგი არასრულია.')
+    setGuide(data)
+    report('')
   }, [])
   useEffect(() => {
+    if (!needsGuide || guide) return
     const controller = new AbortController()
-    Promise.resolve().then(() => loadGuide(controller.signal)).catch(() => {})
+    Promise.resolve()
+      .then(() => loadGuide(controller.signal))
+      .catch((e) => {
+        if (!controller.signal.aborted) report(e.message)
+      })
     return () => controller.abort()
-  }, [loadGuide])
+  }, [loadGuide, needsGuide, guide, attempt])
   const grapes =
     guide?.grapes.map((d) => [
       d.title,
@@ -139,14 +152,25 @@ function Site() {
       return false
     }
   }
-  function toggle(title) {
-    const saved = user?.saved || [],
-      old = saved.includes(title)
-    saveProfile({
-      saved: old ? saved.filter((t) => t !== title) : saved.concat(title),
+  // Login can complete after a guest's click. Apply the intended change to
+  // the returned account, never to the guest's empty list.
+  function changeSelection(field, item, checked) {
+    if (saving) return
+    needUser(async (account) => {
+      const previous = account[field] || []
+      if (previous.includes(item) === checked) return
+      setSaving(field)
+      try {
+        const items = checked ? previous.concat(item) : previous.filter((v) => v !== item)
+        await saveProfile({ [field]: items })
+        if (field === 'saved')
+          notify(checked ? 'სტატია შენახულია' : 'სანიშნე წაიშალა')
+      } catch (e) {
+        notify(e.message)
+      } finally {
+        setSaving('')
+      }
     })
-      .then(() => notify(old ? 'სანიშნე წაიშალა' : 'სტატია შენახულია'))
-      .catch((e) => notify(e.message))
   }
   useEffect(() => {
     function expired() {
@@ -173,26 +197,35 @@ function Site() {
       window.removeEventListener('popstate', close)
     }
   }, [])
+  // Only the active page's feed can affect its loading or error state.
+  const source =
+    page === 'market'
+      ? 'listings'
+      : page === 'forum' || page === 'home' || profile
+        ? 'questions'
+        : null
+  const key = location.pathname + location.search
+  const current =
+    source && result?.source === source && result.key === key ? result : null
+  const error = current?.tick === tick ? current.error || '' : ''
+  const busy = !!source && !current?.items && !error
+  const questions = source === 'questions' ? current?.items || [] : []
+  const goods = source === 'listings' ? current?.items || [] : []
   useEffect(() => {
+    if (!source) return
     let active = true
-    Promise.all([feed('questions'), feed('listings')])
-      .then(([q, g]) => {
-        if (active) {
-          setQuestions(q)
-          setGoods(g)
-          warn('')
-        }
-      })
-      .catch((e) => {
-        if (active) warn(e.message)
-      })
-      .finally(() => {
-        if (active) pending(false)
-      })
+    feed(source).then(
+      (items) => {
+        if (active) setResult({ source, key, tick, items })
+      },
+      (e) => {
+        if (active) setResult({ source, key, tick, error: e.message })
+      },
+    )
     return () => {
       active = false
     }
-  }, [tick, page, thread])
+  }, [tick, source, key])
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark)
     localStorage.setItem('dark', dark)
@@ -204,8 +237,8 @@ function Site() {
   const done = user?.done || [],
     saved = user?.saved || [],
     vine = user?.vine
-  const setDone = (items) =>
-    needUser(() => saveProfile({ done: items }).catch((e) => notify(e.message)))
+  const setDone = (task, checked) => changeSelection('done', task, checked)
+  const toggle = (title) => changeSelection('saved', title, !saved.includes(title))
   const guarded = (child) =>
     !ready ? (
       <Empty>იტვირთება…</Empty>
@@ -222,6 +255,8 @@ function Site() {
     <ctx.Provider
       value={{
         guide,
+        guideError,
+        retryGuide,
         loadGuide,
         grapes,
         articles,
@@ -241,6 +276,7 @@ function Site() {
         questions,
         goods,
         saved,
+        saving,
         toggle,
         vine,
         done,
@@ -257,23 +293,18 @@ function Site() {
       }}
     >
       <Header key={page} />
-      <main key={location.pathname + location.search}>
-        {error && (
-          <div role="alert" className="wrap panel pad">
-            {error} <button onClick={refresh}>ხელახლა ცდა</button>
-          </div>
-        )}
-        {problem && (
-          <div className="wrap panel pad" role="alert">
-            {problem}{' '}
-            <button onClick={() => loadGuide().catch(() => {})}>
-              კატალოგის ხელახლა ჩატვირთვა
-            </button>
-          </div>
-        )}
-        {!guide &&
-        ['grapes', 'calendar', 'care', 'vine', 'profile'].includes(page) ? (
-          <Empty>{problem || 'იტვირთება…'}</Empty>
+      <main id="content" tabIndex={-1} key={key}>
+        {!guide && ['grapes', 'calendar', 'care', 'vine'].includes(page) ? (
+          guideError ? (
+            <div className="wrap panel pad stack" role="alert">
+              {guideError}
+              <button className="btn" onClick={retryGuide}>
+                კატალოგის ხელახლა ჩატვირთვა
+              </button>
+            </div>
+          ) : (
+            <LoadStatus />
+          )
         ) : (
           <Routes location={'/' + page}>
             <Route path="home" element={<Home />} />
@@ -314,11 +345,16 @@ function Site() {
             თიბისი განათლება
           </a>
         </div>
-        <div className="wrap note">
-          © მევენახის გზამკვლევი · ამინდის წყარო{' '}
-          <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">
-            Open-Meteo
-          </a>
+        <div className="wrap note spread">
+          <span>© მევენახის გზამკვლევი</span>
+          {(page === 'home' || (page === 'vine' && vine)) && (
+            <span>
+              ამინდის წყაროები ·{' '}
+              <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>
+              {' · '}
+              <a href="https://www.met.no/" target="_blank" rel="noreferrer">MET Norway</a>
+            </span>
+          )}
         </div>
       </footer>
       <button

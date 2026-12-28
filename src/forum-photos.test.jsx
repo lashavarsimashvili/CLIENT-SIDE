@@ -1,0 +1,116 @@
+// @vitest-environment jsdom
+import { afterEach, expect, test, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, within, waitFor } from '@testing-library/react'
+import '@testing-library/jest-dom/vitest'
+import { MemoryRouter } from 'react-router-dom'
+import { Forum } from './Community'
+import { Home } from './Pages'
+import { ctx, img } from './context'
+import { api } from './api'
+
+vi.mock('./api', () => ({ api: { post: vi.fn() } }))
+vi.mock('./forecast', () => ({ forecast: () => new Promise(() => {}) }))
+
+const first = {
+  id: 'a', owner: 'a', user: 'მევენახე', title: 'რომელი ჯიში შევარჩიო?',
+  region: 'კახეთი', category: 'ჯიშები', body: 'სოფელი წინანდალი',
+  createdAt: '2026-10-01', likes: 0, replies: [],
+}
+const second = {
+  ...first, id: 'b', region: 'იმერეთი', category: 'მოვლა', title: 'როდის გავასხლა ვაზი?',
+  replies: [{ id: 'r', user: 'მევენახე', text: 'სად არის ვენახი?' }],
+}
+function mount(options = {}, element = <Forum />) {
+  const user = { id: 'reader' }
+  const value = {
+    user, questions: [first, second], needUser: fn => fn(user),
+    mutate: async fn => { await fn(); return true },
+    ...options,
+  }
+  render(<MemoryRouter><ctx.Provider value={value}>{element}</ctx.Provider></MemoryRouter>)
+}
+afterEach(() => { cleanup(); vi.resetAllMocks() })
+
+test('the forum keeps all topics, hides empty counts, and still opens answered threads', () => {
+  mount()
+  expect(screen.queryByText('უპასუხო')).toBeNull()
+  expect(screen.queryByText('0 პასუხი')).toBeNull()
+  expect(screen.getByText('1 პასუხი')).toHaveAttribute('href', '/thread.html?id=b')
+  expect(screen.getByText(first.title).closest('a')).toHaveAttribute('href', '/thread.html?id=a')
+  fireEvent.click(screen.getByRole('button', { name: 'ჯიშები' }))
+  expect(screen.getByText(first.title)).toBeVisible()
+  expect(screen.queryByText(second.title)).toBeNull()
+})
+
+test('inline replies keep the draft and filter, refocus on reopen and send exactly once', async () => {
+  const pending = Promise.withResolvers()
+  api.post.mockReturnValueOnce(pending.promise)
+  mount()
+  const search = screen.getByRole('searchbox')
+  fireEvent.change(search, { target: { value: 'კახეთი' } })
+  const trigger = screen.getByRole('button', { name: 'უპასუხე' })
+  fireEvent.click(trigger)
+  const input = screen.getByRole('textbox', { name: 'შენი პასუხი' })
+  expect(input).toHaveFocus()
+  expect(screen.getByRole('button', { name: 'პასუხის დამატება' })).toBeDisabled()
+  fireEvent.change(input, { target: { value: '  საცდელი პასუხი  ' } })
+  fireEvent.keyDown(input, { key: 'Escape' })
+  expect(trigger).toHaveFocus()
+  fireEvent.click(trigger)
+  expect(screen.getByLabelText('შენი პასუხი')).toHaveValue('  საცდელი პასუხი  ')
+  const send = screen.getByRole('button', { name: 'პასუხის დამატება' })
+  fireEvent.click(send)
+  expect(send).toBeDisabled()
+  expect(trigger).toBeDisabled()
+  expect(api.post).toHaveBeenCalledExactlyOnceWith('/questions/a/replies', { text: 'საცდელი პასუხი' })
+  pending.resolve({})
+  await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'false'))
+  expect(search).toHaveValue('კახეთი')
+  fireEvent.click(trigger)
+  expect(screen.getByLabelText('შენი პასუხი')).toHaveValue('')
+})
+
+test('failed send keeps the reply attached to the right question', async () => {
+  mount({ mutate: async () => false })
+  const post = within(screen.getAllByRole('article')[1])
+  fireEvent.click(post.getByRole('button', { name: 'უპასუხე' }))
+  const input = post.getByLabelText('შენი პასუხი')
+  fireEvent.change(input, { target: { value: 'ტექსტი' } })
+  const send = post.getByRole('button', { name: 'პასუხის დამატება' })
+  fireEvent.click(send)
+  await waitFor(() => expect(send).toBeEnabled())
+  expect(input).toHaveValue('ტექსტი')
+})
+
+test('a guest can read replies and is prompted to sign in before posting', () => {
+  const needUser = vi.fn()
+  mount({ user: null, needUser, thread: 'b' })
+  expect(screen.getByText('სად არის ვენახი?')).toBeVisible()
+  expect(screen.queryByLabelText('პასუხის წაშლა')).toBeNull()
+  fireEvent.change(screen.getByLabelText('შენი პასუხი'), { target: { value: 'ტესტი' } })
+  fireEvent.click(screen.getByRole('button', { name: 'შესვლა და პასუხის დამატება' }))
+  expect(needUser).toHaveBeenCalledOnce()
+  expect(api.post).not.toHaveBeenCalled()
+})
+
+test('an empty thread goes straight to the reply box', () => {
+  mount({ thread: 'a' })
+  expect(screen.queryByText(/პასუხები \(0\)|ჯერ არავის უპასუხია/)).toBeNull()
+  expect(screen.getByLabelText('შენი პასუხი')).toBeVisible()
+})
+
+test('carousel files stay separate from the new cards and catalog images', () => {
+  mount({ city: 0 }, <Home />)
+  const slides = document.querySelectorAll('.dots button')
+  expect(slides.length).toBe(3)
+  const originals = ['/hero.webp', '/summer.webp', '/purple.webp']
+  slides.forEach((button, i) => {
+    fireEvent.click(button)
+    expect(document.querySelector('.heroimg')).toHaveAttribute('src', originals[i])
+  })
+  for (const photo of document.querySelectorAll('.below img')) {
+    expect(originals).not.toContain(photo.getAttribute('src'))
+  }
+  expect(Object.values(img).filter(path => originals.includes(path))).toEqual([])
+  expect(screen.queryByText(/0 პასუხი/)).toBeNull()
+})

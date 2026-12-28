@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { api } from './api'
 import { useApp } from './context'
 import { months } from './data'
+import { LoadStatus } from './ui'
 const groups = {
   grapes: 'ვაზის ჯიშები',
   articles: 'სტატიები',
@@ -38,7 +39,7 @@ const photos = {
   hero: 'ვენახი',
 }
 export function GuideAdmin() {
-  const { guide, loadGuide, notify } = useApp()
+  const { guide, loadGuide, notify, guideError, retryGuide } = useApp()
   const [kind, select] = useState('grapes'),
     [row, edit] = useState(null),
     [busy, pending] = useState(false),
@@ -76,7 +77,7 @@ export function GuideAdmin() {
       row._id ? api.put(url + '/' + row._id, body) : api.post(url, body),
     )
   }
-  if (!guide) return <p>კატალოგი იტვირთება…</p>
+  if (!guide) return <LoadStatus error={guideError} retry={retryGuide} />
   return (
     <section className="panel pad stack">
       <h2>გზამკვლევის მართვა</h2>
@@ -85,6 +86,7 @@ export function GuideAdmin() {
           <button
             key={key}
             disabled={busy}
+              aria-pressed={kind === key}
             className={kind === key ? 'chosen' : ''}
             onClick={() => {
               select(key)
@@ -162,7 +164,7 @@ export function GuideAdmin() {
             </div>
           )}
           {guide[kind].map((d) => (
-            <div className="spread" key={d._id}>
+            <div className="spread" key={d._id ?? d.month ?? d.title}>
               <b>
                 {d.month ? months[d.month - 1] + ' · ' : ''}
                 {d.title}

@@ -20,7 +20,7 @@ import { Avatar, Select, SiteLink } from './ui'
 import { useApp, current, img } from './context'
 import { api, fileData } from './api'
 
-function PhotoInput({ photo, set, required = false }) {
+function PhotoInput({ photo, set, required = false, busy, reading, setReading }) {
   const [error, warn] = useState('')
   return (
     <label className="upload">
@@ -28,10 +28,15 @@ function PhotoInput({ photo, set, required = false }) {
       {photo ? 'ფოტოს შეცვლა' : 'ფოტოს არჩევა'}
       <input
         type="file"
+        disabled={busy || reading}
+        aria-label={photo ? 'ფოტოს შეცვლა' : 'ფოტოს არჩევა'}
+        aria-describedby="photo-help"
         accept="image/png,image/jpeg,image/webp"
         onChange={(e) => {
-          let f = e.target.files[0]
+          const f = e.target.files[0]
           if (!f) return
+          e.target.value = ''
+          if (required) set('')
           if (
             f.size > 3145728 ||
             !['image/png', 'image/jpeg', 'image/webp'].includes(f.type)
@@ -40,13 +45,19 @@ function PhotoInput({ photo, set, required = false }) {
             return
           }
           warn('')
+          setReading(true)
           fileData(f)
             .then(set)
             .catch((e) => warn(e.message))
+            .finally(() => setReading(false))
         }}
       />
-      <small>
-        {error || (required ? 'JPG, PNG, WebP · 3 მბ-მდე' : 'არასავალდებულო')}
+      <small id="photo-help" role="status" className={error ? 'err' : ''}>
+        {error
+          ? error + (photo ? ' წინა ფოტო დარჩა არჩეული.' : '')
+          : reading
+            ? 'ფოტო იტვირთება…'
+            : (required ? '' : 'არასავალდებულო · ') + 'JPG, PNG, WebP · 3 მბ-მდე'}
       </small>
     </label>
   )
@@ -58,6 +69,7 @@ function Login({ register }) {
     [busy, pending] = useState(false)
   async function submit(e) {
     e.preventDefault()
+    if (busy) return
     const f = Object.fromEntries(new FormData(e.currentTarget))
     if (register && !f.name.trim()) return warn('მიუთითე სახელი.')
     if (
@@ -67,6 +79,7 @@ function Login({ register }) {
       return warn(
         'პაროლი უნდა შეიცავდეს მინიმუმ 8 სიმბოლოს და მაქსიმუმ 72 ბაიტს.',
       )
+    warn('')
     pending(true)
     try {
       const { user, token } = await api.post(
@@ -86,7 +99,7 @@ function Login({ register }) {
     }
   }
   return (
-    <form className="stack" onSubmit={submit}>
+    <form className="stack" onSubmit={submit} aria-busy={busy}>
       {register && (
         <label>
           სახელი და გვარი
@@ -97,19 +110,24 @@ function Login({ register }) {
         ელფოსტა
         <input type="email" name="email" required autoComplete="email" />
       </label>
-      <label>
-        პაროლი
+      <div className="passwordField">
+        <label htmlFor="account-password">პაროლი</label>
         <div className="pwd">
           <input
+            id="account-password"
             type={shown ? 'text' : 'password'}
             required
             autoComplete={register ? 'new-password' : 'current-password'}
             name="password"
             placeholder="მინიმუმ 8 სიმბოლო"
           />
-          {icon(shown ? EyeOff : Eye, 'პაროლის ჩვენება', () => see(!shown))}
+          {icon(
+            shown ? EyeOff : Eye,
+            shown ? 'პაროლის დამალვა' : 'პაროლის ჩვენება',
+            () => see(!shown),
+          )}
         </div>
-      </label>
+      </div>
       {err && (
         <div className="err" role="alert">
           {err}
@@ -121,6 +139,7 @@ function Login({ register }) {
       <button
         type="button"
         className="accent"
+        disabled={busy}
         onClick={() =>
           modal({ ...dialog, type: register ? 'login' : 'register' })
         }
@@ -138,6 +157,7 @@ function Editor({ type, t }) {
   const plot = type === 'plot',
     question = type === 'question',
     [photo, set] = useState(t?.photo || ''),
+    [reading, setReading] = useState(false),
     [region, choose] = useState(t?.region || vine?.region || regions[0]),
     [variety, select] = useState(vine?.variety || grapes[0]?.[0] || ''),
     [cat, setCat] = useState(t?.category || (question ? 'მოვლა' : 'ყურძენი')),
@@ -145,9 +165,11 @@ function Editor({ type, t }) {
     [busy, pending] = useState(false)
   async function send(e) {
     e.preventDefault()
+    if (busy || reading) return
     const f = Object.fromEntries(new FormData(e.currentTarget))
     if (!f.title.trim() || (!plot && !f.body.trim()))
       return warn('შეავსე ყველა აუცილებელი ველი.')
+    warn('')
     pending(true)
     try {
       if (plot) {
@@ -185,7 +207,7 @@ function Editor({ type, t }) {
     }
   }
   return (
-    <form className="stack" onSubmit={send}>
+    <form className="stack" onSubmit={send} aria-busy={busy}>
       <label>
         {plot ? 'ვენახის სახელი' : question ? 'შეკითხვა' : 'პროდუქტის სახელი'}
         <input
@@ -231,6 +253,7 @@ function Editor({ type, t }) {
             min="0.01"
             step="0.01"
             type="number"
+            inputMode="decimal"
             defaultValue={plot ? vine?.area : t?.price}
           />
         </label>
@@ -258,16 +281,22 @@ function Editor({ type, t }) {
               defaultValue={t?.body}
             />
           </label>
-          <PhotoInput photo={photo} set={set} />
+          <PhotoInput
+            photo={photo}
+            set={set}
+            busy={busy}
+            reading={reading}
+            setReading={setReading}
+          />
           {photo && (
-            <button type="button" onClick={() => set('')}>
+            <button type="button" disabled={busy || reading} onClick={() => set('')}>
               ფოტოს ამოღება
             </button>
           )}
         </>
       )}
-      {err && <div className="err">{err}</div>}
-      <button className="btn" disabled={busy}>
+      {err && <div role="alert" className="err">{err}</div>}
+      <button className="btn" disabled={busy || reading}>
         {busy ? 'ინახება…' : plot || t ? 'შენახვა' : 'გამოქვეყნება'}
       </button>
     </form>
@@ -299,17 +328,26 @@ function Product({ t }) {
 }
 function Rename() {
   const { user, modal, saveProfile } = useApp(),
+    [busy, pending] = useState(false),
     [err, warn] = useState('')
   return (
     <form
       className="stack"
+      aria-busy={busy}
       onSubmit={async (e) => {
         e.preventDefault()
+        if (busy) return
+        const name = new FormData(e.currentTarget).get('name').trim()
+        if (!name) return warn('მიუთითე სახელი.')
+        warn('')
+        pending(true)
         try {
-          await saveProfile({ name: new FormData(e.currentTarget).get('name') })
+          await saveProfile({ name })
           modal(null)
         } catch (error) {
           warn(error.message)
+        } finally {
+          pending(false)
         }
       }}
     >
@@ -317,16 +355,19 @@ function Rename() {
         სახელი და გვარი
         <input required name="name" maxLength={42} defaultValue={user.name} />
       </label>
-      {err}
-      <button className="btn">შენახვა</button>
+      {err && <div role="alert" className="err">{err}</div>}
+      <button className="btn" disabled={busy}>
+        {busy ? 'ინახება…' : 'შენახვა'}
+      </button>
     </form>
   )
 }
 function Chat({ upload = false }) {
-  const { messages, setMessages, modal, user } = useApp(),
+  const { messages, setMessages, modal, user, needUser } = useApp(),
     [typing, wait] = useState(false),
     [text, change] = useState(''),
     [photo, set] = useState(''),
+    [reading, setReading] = useState(false),
     [err, warn] = useState(''),
     box = useRef()
   async function send(q) {
@@ -373,11 +414,18 @@ function Chat({ upload = false }) {
           ფოტო ანალიზისთვის გადაეცემა Google Gemini-ს. ნუ ატვირთავ პირად
           მონაცემებს. სავარაუდო დიაგნოზი გადაამოწმე აგრონომთან.
         </small>
-        <PhotoInput photo={photo} set={set} required />
+        <PhotoInput
+          photo={photo}
+          set={set}
+          busy={typing}
+          reading={reading}
+          setReading={setReading}
+          required
+        />
         {error}
         <button
           className="btn"
-          disabled={!photo || typing}
+          disabled={!photo || typing || reading}
           onClick={() =>
             send('რა ნიშნები ჩანს ვაზის ამ ფოტოზე და რა გადავამოწმო?')
           }
@@ -401,7 +449,7 @@ function Chat({ upload = false }) {
             {m.text}
           </p>
         ))}
-        {typing && <p>•••</p>}
+        {typing && <p role="status">ვაზი პასუხს ამზადებს…</p>}
         {error}
         <div className="suggest">
           {!user ? (
@@ -416,7 +464,10 @@ function Chat({ upload = false }) {
               ამ თვის სამუშაოები
             </button>
           )}
-          <button disabled={typing} onClick={() => modal({ type: 'photo' })}>
+          <button
+            disabled={typing}
+            onClick={() => needUser(() => modal({ type: 'photo' }))}
+          >
             <Camera size={16} />
             ფოთლის შემოწმება
           </button>
@@ -429,11 +480,11 @@ function Chat({ upload = false }) {
           send(text)
         }}
       >
-        {icon(Camera, 'ატვირთე ფოტო', () => modal({ type: 'photo' }))}
         <input
           aria-label="შეკითხვა"
           placeholder="დასვი კითხვა…"
           disabled={!user}
+          readOnly={typing}
           maxLength={1500}
           value={text}
           onChange={(e) => change(e.target.value)}
@@ -451,7 +502,7 @@ function Chat({ upload = false }) {
 }
 
 function Detail({ a, care }) {
-  const { saved, toggle, needUser, modal } = useApp()
+  const { saved, saving, toggle, modal } = useApp()
   return (
     <div className="stack">
       <img className="detailImg" src={img[a[care ? 2 : 3]]} alt="" />
@@ -467,10 +518,13 @@ function Detail({ a, care }) {
           )}
           <button
             className="btn soft"
-            onClick={() => needUser(() => toggle(a[0]))}
+            disabled={!!saving}
+            onClick={() => toggle(a[0])}
           >
             <Bookmark size={18} />
-            {saved.includes(a[0]) ? 'შენახულებიდან ამოღება' : 'სტატიის შენახვა'}
+            {saving === 'saved'
+              ? 'ინახება…'
+              : saved.includes(a[0]) ? 'შენახულებიდან ამოღება' : 'სტატიის შენახვა'}
           </button>
         </>
       ) : (
@@ -499,7 +553,7 @@ export function Dialog() {
     delete: 'წავშალო ჩანაწერი?',
     detail: dialog.a?.[0],
     plot: 'ჩემი ვენახი',
-    listing: 'პროდუქტის დამატება',
+    listing: t ? 'პროდუქტის შეცვლა' : 'პროდუქტის დამატება',
     photo: 'ვაზის დაავადებების ამოცნობა',
     chat: 'ვაზი AI',
   }
@@ -511,6 +565,7 @@ export function Dialog() {
   return (
     <dialog
       ref={ref}
+      aria-labelledby="dialog-title"
       className={type === 'chat' ? 'chat' : ''}
       onCancel={() => modal(null)}
       onClick={(e) => {
@@ -519,7 +574,7 @@ export function Dialog() {
     >
       <div className="dialogBody">
         <div className="spread">
-          <h2>
+          <h2 id="dialog-title">
             {type === 'chat' && <Sparkles />}
             {titles[type]}
           </h2>

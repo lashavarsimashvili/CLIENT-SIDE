@@ -1,21 +1,110 @@
 import { GuideAdmin } from './GuideAdmin'
 import { icon } from './icon'
-import { useState, useEffect } from 'react'
-import { Heart, MessageCircle, Trash2, Pencil } from 'lucide-react'
+import { useState, useEffect, useRef, useId } from 'react'
+import { Heart, MessageCircle, Trash2, Pencil, ArrowLeft, Reply } from 'lucide-react'
 import { api } from './api'
 import { useApp } from './context'
-import { Avatar, Empty, Find, Tabs, SiteLink } from './ui'
+import { Avatar, Empty, Filters, NoMatches, SiteLink } from './ui'
+import { matchesSearch } from './search'
+
+function QuestionBody({ item }) {
+  return (
+    <>
+      <h2 className="cardTitle">{item.title}</h2>
+      <p>{item.body}</p>
+    </>
+  )
+}
+
+function ReplyBox({ question, inline = false }) {
+  const { needUser, mutate, user } = useApp()
+  const [open, setOpen] = useState(!inline)
+  const [answer, reply] = useState('')
+  const [sending, setSending] = useState(false)
+  const trigger = useRef(null)
+  const input = useRef(null)
+  const id = useId()
+  useEffect(() => {
+    if (inline && open) input.current?.focus()
+  }, [inline, open])
+
+  function close() {
+    setOpen(false)
+    trigger.current?.focus()
+  }
+  function send(e) {
+    e.preventDefault()
+    const text = answer.trim()
+    if (sending || !text) return
+    needUser(async () => {
+      setSending(true)
+      try {
+        const posted = await mutate(
+          () => api.post('/questions/' + question.id + '/replies', { text }),
+          'პასუხი დაემატა',
+        )
+        if (posted) {
+          reply('')
+          if (inline) close()
+        }
+      } finally {
+        setSending(false)
+      }
+    })
+  }
+  return (
+    <>
+      {inline && (
+        <button
+          ref={trigger}
+          type="button"
+          className="end accent replyTrigger"
+          aria-expanded={open}
+          aria-controls={open ? id : undefined}
+          disabled={sending}
+          onClick={() => open ? close() : setOpen(true)}
+        >
+          <Reply size={18} />
+          {open ? 'დაკეცვა' : 'უპასუხე'}
+        </button>
+      )}
+      {open && (
+        <form id={id} className="replyBox" aria-busy={sending} onSubmit={send}>
+          <label htmlFor={id + '-text'}>შენი პასუხი</label>
+          <textarea
+            id={id + '-text'}
+            ref={input}
+            readOnly={sending}
+            required
+            maxLength={1600}
+            placeholder="დაწერე პასუხი…"
+            value={answer}
+            onChange={(e) => reply(e.target.value)}
+            onKeyDown={(e) => {
+              if (inline && e.key === 'Escape' && !sending) close()
+            }}
+          />
+          <div className="spread">
+            <small>{answer.length} / 1600</small>
+            <button className="btn" disabled={sending || !answer.trim()}>
+              {sending ? 'იგზავნება…' : user ? 'პასუხის დამატება' : 'შესვლა და პასუხის დამატება'}
+            </button>
+          </div>
+        </form>
+      )}
+    </>
+  )
+}
+
 export function Forum() {
   const { questions, thread, modal, needUser, user, mutate } = useApp()
   const [tab, set] = useState('ყველა'),
-    [query, search] = useState(''),
-    [answer, reply] = useState('')
+    [query, search] = useState('')
   const q = questions.find((t) => t.id === thread)
   const hits = questions.filter(
     (t) =>
-      (tab === 'ყველა' ||
-        (tab === 'უპასუხო' ? !t.replies.length : t.category === tab)) &&
-      (t.title + t.body).toLowerCase().includes(query.trim().toLowerCase()),
+      (tab === 'ყველა' || t.category === tab) &&
+      matchesSearch(query, t.title, t.body, t.region, t.category),
   )
   const card = (t) => (
     <article className="panel pad post" key={t.id}>
@@ -30,10 +119,13 @@ export function Forum() {
         </div>
         <Actions item={t} path="questions" />
       </div>
-      <SiteLink page={'forum/' + t.id}>
-        <h2 className="cardTitle">{t.title}</h2>
-        <p>{t.body}</p>
-      </SiteLink>
+      {thread ? (
+        <QuestionBody item={t} />
+      ) : (
+        <SiteLink page={'forum/' + t.id}>
+          <QuestionBody item={t} />
+        </SiteLink>
+      )}
       {t.photo && (
         <img
           loading="lazy"
@@ -54,15 +146,13 @@ export function Forum() {
           <Heart size={18} />
           {t.likes}
         </button>
-        <SiteLink page={'forum/' + t.id}>
-          <MessageCircle size={18} />
-          {t.replies.length} პასუხი
-        </SiteLink>
-        {!thread && (
-          <SiteLink className="end accent" page={'forum/' + t.id}>
-            უპასუხე
+        {!thread && t.replies.length > 0 && (
+          <SiteLink page={'forum/' + t.id}>
+            <MessageCircle size={18} />
+            {t.replies.length} პასუხი
           </SiteLink>
         )}
+        {!thread && <ReplyBox question={t} inline />}
       </div>
     </article>
   )
@@ -75,11 +165,13 @@ export function Forum() {
   if (q)
     return (
       <div className="narrow stack">
-        <SiteLink page="forum" className="accent">
-          ყველა კითხვა
+        <SiteLink page="forum" className="accent row">
+          <ArrowLeft size={18} /> ყველა კითხვა
         </SiteLink>
         {card(q)}
-        <h2 className="cardTitle">პასუხები ({q.replies.length})</h2>
+        {q.replies.length > 0 && (
+          <h2 className="cardTitle">პასუხები ({q.replies.length})</h2>
+        )}
         {q.replies.map((r) => (
           <div key={r.id} className="row reply">
             <Avatar text={r.user} />
@@ -87,7 +179,7 @@ export function Forum() {
               <b>{r.user}</b>
               <p>{r.text}</p>
             </div>
-            {(r.owner === user?.id || user?.role === 'admin') &&
+            {user && (r.owner === user.id || user.role === 'admin') &&
               icon(
                 Trash2,
                 'პასუხის წაშლა',
@@ -101,61 +193,27 @@ export function Forum() {
               )}
           </div>
         ))}
-        {!q.replies.length && (
-          <p>ჯერ არავის უპასუხია. გაუზიარე შენი გამოცდილება.</p>
-        )}
-        <form
-          className="stack"
-          onSubmit={(e) => {
-            e.preventDefault()
-            needUser(async () => {
-              if (
-                await mutate(
-                  () =>
-                    api.post('/questions/' + q.id + '/replies', {
-                      text: answer,
-                    }),
-                  'პასუხი დაემატა',
-                )
-              )
-                reply('')
-            })
-          }}
-        >
-          <textarea
-            required
-            maxLength={1600}
-            placeholder="დაწერე პასუხი…"
-            value={answer}
-            onChange={(e) => reply(e.target.value)}
-          />
-          <div>
-            <button className="btn" disabled={!answer.trim()}>
-              პასუხის დამატება
-            </button>
-          </div>
-        </form>
+        <ReplyBox question={q} />
       </div>
     )
   return (
     <>
-      <div className="toolbar">
-        <Tabs
-          list={['ყველა', 'მოვლა', 'რთველი', 'ჯიშები', 'უპასუხო', 'სხვა']}
-          value={tab}
-          change={set}
-        />
-        <Find text={query} update={search} hint="მოძებნე კითხვა" />
-      </div>
+      <Filters
+        list={['ყველა', 'მოვლა', 'რთველი', 'ჯიშები', 'სხვა']}
+        value={tab}
+        change={set}
+        text={query}
+        update={search}
+        hint="კითხვა ან რეგიონი"
+        count={hits.length}
+      />
       <div className="stack narrow" data-nosnippet="">
         {hits.length ? (
           hits.map(card)
+        ) : questions.length ? (
+          <NoMatches change={set} update={search} />
         ) : (
-          <Empty>
-            {!questions.length
-              ? 'ჯერ არავის დაუსვამს კითხვა. დასვი პირველი კითხვა.'
-              : null}
-          </Empty>
+          <Empty>ჯერ არავის დაუსვამს კითხვა. დასვი პირველი კითხვა.</Empty>
         )}
       </div>
     </>
@@ -163,7 +221,7 @@ export function Forum() {
 }
 function Actions({ item, path }) {
   const { user, modal } = useApp()
-  if (user?.id !== item.owner && user?.role !== 'admin') return null
+  if (!user || (user.id !== item.owner && user.role !== 'admin')) return null
   return (
     <div className="row end">
       {icon(Pencil, 'რედაქტირება', () =>
@@ -187,16 +245,19 @@ export function Market() {
   const list = goods.filter(
     (t) =>
       (tab === 'ყველა' || tab === t.category) &&
-      (t.title + t.region + t.body)
-        .toLowerCase()
-        .includes(query.toLowerCase().trim()),
+      matchesSearch(query, t.title, t.region, t.body, t.category),
   )
   return (
     <>
-      <div className="toolbar">
-        <Tabs list={['ყველა', 'ყურძენი', 'ღვინო']} value={tab} change={set} />
-        <Find text={query} update={search} hint="პროდუქტი ან რეგიონი" />
-      </div>
+      <Filters
+        list={['ყველა', 'ყურძენი', 'ღვინო']}
+        value={tab}
+        change={set}
+        text={query}
+        update={search}
+        hint="პროდუქტი ან რეგიონი"
+        count={list.length}
+      />
       {list.length ? (
         <div className="grid" data-nosnippet="">
           {list.map((t) => (
@@ -225,12 +286,10 @@ export function Market() {
             </div>
           ))}
         </div>
+      ) : goods.length ? (
+        <NoMatches change={set} update={search} />
       ) : (
-        <Empty>
-          {!goods.length
-            ? 'ჯერ არ არის განცხადებები. განათავსე შენი პროდუქტი.'
-            : null}
-        </Empty>
+        <Empty>ჯერ არ არის განცხადებები. განათავსე შენი პროდუქტი.</Empty>
       )}
     </>
   )

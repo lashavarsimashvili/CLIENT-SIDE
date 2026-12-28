@@ -1,0 +1,442 @@
+/* Navigation and keyboard access */
+.skipLink {
+  position: absolute;
+  z-index: 1;
+  top: 12px;
+  left: 4vw;
+  transform: translateY(-160%);
+}
+.skipLink:focus {
+  transform: none;
+}
+#content:focus, #explore:focus {
+  outline: none;
+}
+@media (min-height: 550px) {
+  header {
+    position: sticky;
+    top: 0;
+    box-shadow: 0 1px 0 var(--line);
+  }
+  html {
+    scroll-padding-top: 104px;
+  }
+}
+.icon {
+  width: 44px;
+  height: 44px;
+}
+.drop {
+  max-height: calc(100dvh - 96px);
+  overscroll-behavior: contain;
+}
+.drop a[aria-current] {
+  background: var(--soft);
+  color: var(--accent);
+  font-weight: 650;
+}
+.navdrop [aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.crumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.crumb a, .feedback a, .feedback button, .login, .foot > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+}
+
+/* Keep the hero controls easy to tap, including longer region names. */
+.heroFoot {
+  flex-wrap: wrap;
+}
+.dots button {
+  min-width: 28px;
+  height: 44px;
+}
+.heroFoot .weather {
+  margin-inline-start: auto;
+  min-height: 44px;
+}
+.weather b {
+  white-space: nowrap;
+}
+.seasonal ul {
+  margin: 12px 0 0;
+  padding-left: 20px;
+  color: var(--muted);
+}
+.seasonal li + li {
+  margin-top: 6px;
+}
+.seasonal li::marker {
+  color: var(--gold);
+}
+.mini > div {
+  min-width: 0;
+  flex: 1;
+}
+.mini svg {
+  color: var(--accent);
+}
+.mini small {
+  margin-top: 4px;
+}
+.assistant {
+  margin-bottom: env(safe-area-inset-bottom);
+}
+footer {
+  padding-bottom: calc(90px + env(safe-area-inset-bottom));
+}
+
+/* Independent data loading, search and results */
+main {
+  min-height: 70vh;
+}
+.loadNotice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 28px 16px;
+  color: var(--muted);
+  text-align: center;
+}
+.loadNotice[role="alert"] {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+main > .loadNotice, main > [role="alert"] {
+  position: relative;
+  top: 8vh;
+  max-width: min(89%, 680px);
+  margin-inline: auto;
+}
+.seasonal + .loadNotice {
+  margin-top: 12px;
+}
+.filters {
+  margin-bottom: 20px;
+}
+.filters .toolbar, .filters + .grid {
+  margin: 0;
+}
+.filters > small:not(:empty) {
+  margin: 12px 0 0 4px;
+}
+.find input {
+  padding-right: 46px;
+}
+.find input::-webkit-search-cancel-button {
+  appearance: none;
+}
+.find .icon {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  right: 4px;
+  color: var(--muted);
+}
+.find > svg {
+  pointer-events: none;
+}
+.tabs button, .months button {
+  min-height: 44px;
+}
+.card > button:first-child:focus-visible {
+  outline-offset: -4px;
+}
+.post > a {
+  display: block;
+}
+.post > a p {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.post > a:hover h2 {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.feedback .replyTrigger {
+  background: var(--soft);
+  border-radius: 24px;
+  padding: 8px 15px;
+  min-height: 44px;
+}
+.feedback:has(.replyBox) {
+  row-gap: 12px;
+}
+.replyBox {
+  display: grid;
+  flex-basis: 100%;
+  min-width: 0;
+  gap: 10px;
+}
+.replyBox textarea {
+  line-height: 1.6;
+  scroll-margin-block: 80px;
+}
+.replyBox small {
+  font-variant-numeric: tabular-nums;
+}
+.replyBox .btn {
+  margin-left: auto;
+  padding-inline: 18px;
+}
+.reply > div {
+  min-width: 0;
+  flex: 1;
+}
+@media (max-width: 480px) {
+  .feedback {
+    column-gap: 12px;
+  }
+  .feedback .replyTrigger {
+    padding-inline: 11px;
+    font-size: .86rem;
+  }
+  .replyBox .btn {
+    width: 100%;
+  }
+}
+
+/* Calendar */
+.monthPicker {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.monthPicker .icon {
+  background: var(--soft);
+  color: var(--accent);
+}
+.monthPicker .select {
+  flex: 1;
+  min-width: 0;
+}
+.monthPicker select {
+  font-weight: 600;
+  text-align: center;
+}
+.monthName .end {
+  font-size: .84rem;
+  padding: 8px 12px;
+  background: var(--soft);
+  border-radius: 24px;
+}
+.taskProgress {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 20px 0 6px;
+}
+.taskProgress small {
+  margin-top: 0;
+  font-variant-numeric: tabular-nums;
+}
+.taskProgress progress {
+  flex: 1 1 64px;
+  min-width: 0;
+  height: 7px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--soft);
+  overflow: hidden;
+  accent-color: var(--accent);
+}
+.taskProgress progress::-webkit-progress-bar {
+  background: var(--soft);
+}
+.taskProgress progress::-webkit-progress-value {
+  background: var(--accent);
+}
+.taskProgress progress::-moz-progress-bar {
+  background: var(--accent);
+}
+.task input {
+  margin: 0;
+  cursor: pointer;
+}
+.task:last-child {
+  border-bottom: 0;
+  padding-bottom: 6px;
+}
+
+/* Dialogs and weather */
+.passwordField {
+  display: grid;
+  gap: 7px;
+}
+dialog {
+  overscroll-behavior: contain;
+}
+.dialogBody > .spread:first-child {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+dialog:not(.chat) .dialogBody > .spread:first-child {
+  background: var(--paper);
+  box-shadow: 0 -12px var(--paper), 0 9px var(--paper);
+}
+.conditions span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.forecastNote a, .note a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.chat .dialogBody {
+  display: flex;
+  flex-direction: column;
+  max-height: 90dvh;
+}
+.conversation {
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+.suggest button {
+  text-align: left;
+  min-height: 40px;
+}
+.chatBox input:focus-visible {
+  outline-offset: -2px;
+}
+
+@media (min-width: 620px) {
+  .monthPicker {
+    display: none;
+  }
+}
+@media (min-width: 620px) and (max-width: 710px) {
+  .head {
+    width: 93%;
+  }
+  .auth {
+    gap: 12px;
+    margin-left: 0;
+    padding-left: 12px;
+  }
+  .auth .btn {
+    padding-inline: 14px;
+  }
+}
+@media (max-width: 619px) {
+  .heroIn {
+    min-height: clamp(442px, 62svh, 518px);
+    padding-top: 36px;
+    padding-bottom: 102px;
+  }
+  .hero:after {
+    background: linear-gradient(90deg, #081a10b3, #081a1026 98%),
+      linear-gradient(0deg, #071d12bd, transparent 95%);
+  }
+  .heroFoot {
+    bottom: 22px;
+  }
+  .copy p {
+    margin: 16px 0 24px;
+  }
+  .weather {
+    padding-inline: 10px;
+  }
+  .feature {
+    min-width: 0;
+    width: 100%;
+  }
+  .find {
+    max-width: none;
+  }
+  .tabs {
+    gap: 6px;
+  }
+  .tabs button {
+    font-size: .86rem;
+    padding: 8px 12px;
+  }
+  .inside {
+    padding-top: 16px;
+  }
+  .crumb {
+    margin-bottom: 12px;
+  }
+  .pageTitle {
+    gap: 14px;
+    margin-bottom: 22px;
+  }
+  .months {
+    display: none;
+  }
+  .calendar .agenda > img {
+    height: 142px;
+  }
+  .agenda > .pad {
+    padding: 20px;
+  }
+  .dialogBody {
+    padding: 20px;
+  }
+  .dialogBody h2 {
+    font-size: 1.28rem;
+  }
+  .weatherBig {
+    padding: 12px 16px;
+  }
+  .forecast small {
+    font-size: .79rem;
+  }
+  .foot {
+    gap: 12px 24px;
+  }
+}
+@media (max-width: 395px) {
+  .heroIn {
+    padding-bottom: 126px;
+  }
+  .heroFoot {
+    bottom: 14px;
+  }
+  .dialogBody {
+    padding: 16px;
+  }
+  .forecast b {
+    font-size: clamp(.71rem, 3.5vw, .86rem);
+  }
+  .forecast small {
+    font-size: .73rem;
+  }
+  .monthName {
+    gap: 6px;
+  }
+  .monthName .end {
+    padding-inline: 8px;
+  }
+}
+@media (max-height: 540px) {
+  .chat .spread {
+    padding-block: 6px;
+  }
+  .chatBox {
+    padding-block: 6px;
+  }
+}
+@media (max-height: 590px) and (max-width: 619px) {
+  .heroFoot {
+    padding-right: 54px;
+  }
+  .heroIn {
+    padding-bottom: 138px;
+  }
+}

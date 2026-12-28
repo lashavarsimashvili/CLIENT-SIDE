@@ -13,7 +13,7 @@ export const pages = {
     label: 'ვაზის ჯიშები',
     title: 'ქართული ვაზის ჯიშები რეგიონების მიხედვით',
     description: 'მოძებნე ვაზის ჯიში სახელით ან რეგიონით, შეარჩიე ყურძნის ფერი და გაეცანი ჯიშის თავისებურებებს.',
-    image: 'purple',
+    image: 'grapes',
     alt: 'შავი ყურძნის მტევანი ვაზზე',
     type: 'CollectionPage',
   },
@@ -21,23 +21,23 @@ export const pages = {
     label: 'ვაზის მოვლა',
     title: 'ვაზის მოვლა და ვაზის დაავადებები',
     description: 'მოძებნე სტატიები ვაზის მოვლაზე, გაეცანი ვაზის დაავადებების ნიშნებს და წაიკითხე მოვლის რჩევები თემების მიხედვით.',
-    image: 'cut',
-    alt: 'ვაზის გასხვლა სეკატორით',
+    image: 'care',
+    alt: 'მევენახე ყურძნის მტევანს კრეფს',
     type: 'CollectionPage',
   },
   calendar: {
     label: 'კალენდარი',
     title: 'ვენახის მოვლა — სამუშაოების კალენდარი',
     description: 'აირჩიე თვე, ნახე ვენახში შესასრულებელი სეზონური სამუშაოები და შესვლის შემდეგ მონიშნე დასრულებული საქმეები.',
-    image: 'summer',
-    alt: 'ვენახი ზაფხულში',
+    image: 'vineyard',
+    alt: 'მზით განათებული ვენახის რიგები',
   },
   forum: {
     label: 'მევენახეთა ფორუმი',
     title: 'მევენახეთა ფორუმი — კითხვები და პასუხები',
     description: 'წაიკითხე მევენახეების კითხვები და პასუხები ვაზის მოვლაზე, ჯიშებსა და რთველზე. შესვლის შემდეგ დასვი კითხვა ან უპასუხე სხვებს.',
     image: 'people',
-    alt: 'ორი მევენახე ვენახში საუბრობს',
+    alt: 'მევენახეები რთველის დროს',
     community: true,
   },
   market: {
@@ -45,15 +45,15 @@ export const pages = {
     title: 'ყურძნისა და ღვინის განცხადებები',
     description: 'ნახე ყურძნისა და ღვინის განცხადებები, მოძებნე პროდუქტი რეგიონის მიხედვით და გაეცანი შეთავაზებებსა და ფასებს.',
     image: 'box',
-    alt: 'თეთრი და შავი ყურძენი ხის ყუთში',
+    alt: 'მოკრეფილი ყურძენი ყუთებში',
     community: true,
   },
   about: {
     label: 'ჩვენ შესახებ',
     title: 'ჩვენ შესახებ',
     description: 'გაიგე, როგორ აერთიანებს მევენახის გზამკვლევი ქართული ვაზის შესახებ ინფორმაციას, სეზონურ კალენდარსა და მევენახეთა ფორუმს.',
-    image: 'people',
-    alt: 'ორი მევენახე ვენახში საუბრობს',
+    image: 'harvest',
+    alt: 'ხელისგულებზე დაწყობილი შავი ყურძენი',
     type: 'AboutPage',
   },
 }
@@ -120,7 +120,7 @@ export function headFor(key) {
   const og = { type: 'website', locale: 'ka_GE', site_name: brand,
     title, description, url, image, 'image:alt': alt }
   const twitter = {
-    card: ['hero', 'summer'].includes(page.image) ? 'summary_large_image' : 'summary',
+    card: ['home', 'calendar'].includes(key) ? 'summary_large_image' : 'summary',
     title, description, image, 'image:alt': alt,
   }
   return {

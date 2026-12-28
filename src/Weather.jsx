@@ -61,7 +61,12 @@ export function Weather({ large = false }) {
       : '…'
   if (!large)
     return (
-      <button className="weather" onClick={() => modal({ type: 'weather' })}>
+      <button
+        className="weather"
+        aria-haspopup="dialog"
+        aria-label={towns[city] + ' · ' + temp + ' · ამინდის პროგნოზი'}
+        onClick={() => modal({ type: 'weather' })}
+      >
         {createElement(I, { color: '#ffcf71', size: 30 })}
         <b>
           {weather?.stale ? '≈ ' : ''}
@@ -103,9 +108,9 @@ export function Weather({ large = false }) {
               <strong>{temp}</strong>
               {towns[city]}
             </div>
-            <div className="row">
-              <Droplets size={18} /> ტენიანობა {c.relative_humidity_2m}%{' '}
-              <Wind size={18} /> {c.wind_speed_10m} კმ/სთ
+            <div className="row conditions">
+              <span><Droplets size={18} /> ტენიანობა {c.relative_humidity_2m}%</span>
+              <span><Wind size={18} /> ქარი {c.wind_speed_10m} კმ/სთ</span>
             </div>
           </div>
           <div
@@ -170,7 +175,7 @@ export function Weather({ large = false }) {
           პროგნოზი ვერ ჩაიტვირთა · სცადე ხელახლა
         </button>
       ) : (
-        'იტვირთება…'
+        <span role="status">პროგნოზი იტვირთება…</span>
       )}
     </div>
   )

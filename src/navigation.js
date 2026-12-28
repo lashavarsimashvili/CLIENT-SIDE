@@ -10,8 +10,8 @@
 } from 'lucide-react'
 
 export const sections = [
-  ['grapes', 'ვაზის ჯიშები', Grape, 'purple'],
-  ['care', 'ვაზის მოვლა', Leaf, 'cut'],
+  ['grapes', 'ვაზის ჯიშები', Grape, 'grapes'],
+  ['care', 'ვაზის მოვლა', Leaf, 'care'],
   ['calendar', 'კალენდარი', CalendarDays, 'book'],
   ['forum', 'ფორუმი', MessagesSquare, 'people'],
   ['market', 'პროდუქცია', ShoppingBasket, 'box'],

@@ -2,6 +2,10 @@
 import { useState, useEffect, useRef } from 'react'
 
 import {
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  House,
   Menu,
   X,
   ChevronDown,
@@ -23,7 +27,8 @@ import { months } from './data.js'
 
 import { Weather } from './Weather'
 import { Market, Forum } from './Community'
-import { Avatar, Find, Tabs, Empty, SiteLink } from './ui'
+import { Avatar, Filters, LoadStatus, NoMatches, Empty, SiteLink } from './ui'
+import { matchesSearch } from './search'
 import { useApp, current, img } from './context'
 
 import { sections, items, meta } from './navigation'
@@ -31,9 +36,9 @@ const slides = [
   [
     'საქართველო —',
     'ვაზის სამშობლო',
-    'აღმოაჩინე ქართული ვაზის ჯიშები, გაეცანი მოვლის რჩევებს და გაუზიარე გამოცდილება სხვა მევენახეებს.',
+    'გაიცანი ქართული ვაზის ჯიშები და გაიგე, რა სჭირდება შენს ვენახს ამ სეზონზე.',
     'hero',
-    'გზამკვლევის ნახვა',
+    'გზამკვლევი',
     'explore',
     BookOpen,
   ],
@@ -42,7 +47,7 @@ const slides = [
     'ოთხივე სეზონზე',
     'დაგეგმე ვენახის სამუშაოები თვეების მიხედვით და მონიშნე შესრულებული საქმეები.',
     'summer',
-    'კალენდრის ნახვა',
+    'კალენდარი',
     'calendar',
     CalendarDays,
   ],
@@ -51,7 +56,7 @@ const slides = [
     'მრავალფეროვნება',
     'გაიცანი საქართველოს რეგიონებში გავრცელებული ვაზის ჯიშები და მათი თავისებურებები.',
     'purple',
-    'ჯიშების ნახვა',
+    'ვაზის ჯიშები',
     'grapes',
     Grape,
   ],
@@ -123,21 +128,29 @@ export function Header() {
     [menu, set] = useState(''),
     ref = useRef(null)
   useEffect(() => {
+    if (!menu) return
+    const trigger = ref.current.querySelector('[aria-expanded="true"]')
     function out(e) {
-      if (
-        !e.composedPath().includes(ref.current) ||
-        e.key === 'Escape' ||
-        e.target.closest('a')
-      )
-        set('')
+      if (e.type === 'keydown') {
+        if (e.key === 'Escape') {
+          set('')
+          trigger?.focus()
+        }
+        return
+      }
+      const insideMenu = trigger?.contains(e.target) ||
+        ref.current?.querySelector('.drop')?.contains(e.target)
+      if (!insideMenu || (e.type === 'click' && e.target.closest('a'))) set('')
     }
     document.addEventListener('click', out)
     document.addEventListener('keydown', out)
+    document.addEventListener('focusin', out)
     return () => {
       document.removeEventListener('click', out)
       document.removeEventListener('keydown', out)
+      document.removeEventListener('focusin', out)
     }
-  }, [])
+  }, [menu])
 
   const auth = user ? (
     <button
@@ -174,28 +187,32 @@ export function Header() {
   )
   return (
     <header ref={ref}>
+      <button className="skipLink btn" onClick={() => document.getElementById('content').focus()}>
+        შინაარსზე გადასვლა
+      </button>
       <div className="wrap head">
         <Logo />
-        <nav>
+        <nav aria-label="მთავარი ნავიგაცია">
           {items.map((id) =>
             id === 'guide' ? (
               <div className="navdrop" key={id}>
                 <button
                   className={
-                    ['grapes', 'care', 'vine'].includes(page) ? 'active' : ''
+                    ['grapes', 'care', 'vine', 'about'].includes(page) ? 'active' : ''
                   }
                   aria-expanded={menu === 'guide'}
+                  aria-controls={menu === 'guide' ? 'guide-links' : undefined}
                   onClick={() => set(menu ? '' : 'guide')}
                 >
                   {meta[id]}
                   <ChevronDown size={15} />
                 </button>
                 {menu === 'guide' && (
-                  <div className="drop">
+                  <div className="drop" id="guide-links">
                     {sections
-                      .filter((_, i) => [0, 1, 5, 6].includes(i))
+                      .filter(([key]) => ['grapes', 'care', 'vine', 'about'].includes(key))
                       .map(([k, t, I]) => (
-                        <SiteLink page={k} key={k}>
+                        <SiteLink page={k} key={k} aria-current={page === k ? 'page' : undefined}>
                           <I size={18} />
                           {t}
                         </SiteLink>
@@ -207,6 +224,7 @@ export function Header() {
               <SiteLink
                 key={id}
                 className={page === id ? 'active' : ''}
+                aria-current={page === id ? 'page' : undefined}
                 page={id}
               >
                 {meta[id]}
@@ -222,49 +240,63 @@ export function Header() {
             'mode',
           )}
           <div className="auth">{auth}</div>
-          {icon(
-            menu === 'mobile' ? X : Menu,
-            'მენიუ',
-            () => set(menu ? '' : 'mobile'),
-            'mobile',
-          )}
+          <button
+            className="icon mobile"
+            aria-label="მენიუ"
+            aria-expanded={menu === 'mobile'}
+            aria-controls={menu === 'mobile' ? 'mobile-links' : undefined}
+            onClick={() => set(menu === 'mobile' ? '' : 'mobile')}
+          >
+            {menu === 'mobile' ? <X size={22} /> : <Menu size={22} />}
+          </button>
         </div>
       </div>
       {menu === 'mobile' && (
-        <div className="drop mobnav">
-          <SiteLink page="home">მთავარი</SiteLink>
+        <nav className="drop mobnav" id="mobile-links" aria-label="მობილური მენიუ">
+          <SiteLink page="home" aria-current={page === 'home' ? 'page' : undefined}>
+            <House size={19} /> მთავარი
+          </SiteLink>
           {sections.slice(0, -1).map(([k, t, I]) => (
-            <SiteLink page={k} key={k}>
+            <SiteLink page={k} key={k} aria-current={page === k ? 'page' : undefined}>
               <I size={19} />
               {t}
             </SiteLink>
           ))}
           <div className="actions">{auth}</div>
-        </div>
+        </nav>
       )}
     </header>
   )
 }
 export function Home() {
-  const { guide, tasks } = useApp()
-  const { go, modal, questions, busy, error } = useApp(),
-    [slide, show] = useState(0)
+  const { guide, tasks, guideError, retryGuide, needUser, modal, questions, busy, error, refresh } = useApp()
+  const [slide, show] = useState(0)
   const [line, line2, desc, photo, cta, target, I] = slides[slide],
-    swipe = useRef(0)
+    swipe = useRef(null)
   return (
     <>
       <section
         className="hero"
-        onTouchStart={(e) => (swipe.current = e.touches[0].clientX)}
+        aria-label="მევენახის გზამკვლევი"
+        onTouchStart={(e) => {
+          swipe.current = e.touches.length === 1 && !e.target.closest('button,a')
+            ? e.touches[0] : null
+        }}
+        onTouchCancel={() => (swipe.current = null)}
         onTouchEnd={(e) => {
-          let d = swipe.current - e.changedTouches[0].clientX
-          if (Math.abs(d) > 65) show((slide + Math.sign(d) + 3) % 3)
+          const start = swipe.current
+          swipe.current = null
+          if (!start) return
+          const end = e.changedTouches[0]
+          const dx = start.clientX - end.clientX
+          if (Math.abs(dx) > Math.max(60, Math.abs(start.clientY - end.clientY) * 1.4))
+            show((slide + Math.sign(dx) + slides.length) % slides.length)
         }}
       >
         <img
           className={'heroimg photo' + slide}
           key={photo}
-          src={img[photo]}
+          src={'/' + photo + '.webp'}
           fetchPriority="high"
           alt=""
         />
@@ -277,26 +309,30 @@ export function Home() {
             </h1>
             <p>{desc}</p>
             <div className="row">
-              <button
-                className="btn ivory"
-                onClick={() =>
-                  target === 'explore'
-                    ? document.getElementById('explore').scrollIntoView({
-                        behavior: matchMedia('(prefers-reduced-motion:reduce)')
-                          .matches
-                          ? 'instant'
-                          : 'smooth',
-                      })
-                    : go(target)
-                }
-              >
-                <I size={21} />
-                {cta}
-              </button>
-              <button className="btn glass" onClick={() => go('vine')}>
+              {target === 'explore' ? (
+                <button
+                  className="btn ivory"
+                  onClick={() => {
+                    const section = document.getElementById('explore')
+                    section.focus({ preventScroll: true })
+                    section.scrollIntoView({
+                      behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'instant' : 'smooth',
+                    })
+                  }}
+                >
+                  <I size={21} />
+                  {cta}
+                </button>
+              ) : (
+                <SiteLink className="btn ivory" page={target}>
+                  <I size={21} />
+                  {cta}
+                </SiteLink>
+              )}
+              <SiteLink className="btn glass" page="vine">
                 <Sprout size={22} />
                 ჩემი ვენახი
-              </button>
+              </SiteLink>
             </div>
           </div>
           <div className="heroFoot">
@@ -317,7 +353,7 @@ export function Home() {
           </div>
         </div>
       </section>
-      <div className="wrap below" id="explore">
+      <div className="wrap below" id="explore" tabIndex={-1}>
         <h2>
           აღმოაჩინე <Vine />
         </h2>
@@ -341,11 +377,17 @@ export function Home() {
                 <div className="row accent">
                   <CalendarDays size={18} />
                   {months[current]}
+                  <ArrowRight className="end" size={18} />
                 </div>
                 <h3>{guide ? tasks[current][0] : 'კალენდრის ნახვა'}</h3>
-                {guide && <p>{tasks[current].slice(1).join(' • ')}</p>}
+                {guide && (
+                  <ul>
+                    {tasks[current].slice(1, 4).map((task) => <li key={task}>{task}</li>)}
+                  </ul>
+                )}
               </div>
             </SiteLink>
+            {guideError && <LoadStatus error={guideError} retry={retryGuide} />}
           </section>
           <section data-nosnippet="">
             <div className="spread">
@@ -354,35 +396,34 @@ export function Home() {
                 ყველა კითხვა
               </SiteLink>
             </div>
-            {!questions.length && (
-              <Empty>
-                {busy
-                  ? 'იტვირთება…'
-                  : error || <SiteLink page="forum">დასვი პირველი კითხვა</SiteLink>}
-              </Empty>
+            {busy || error ? (
+              <LoadStatus error={error} retry={refresh} />
+            ) : !questions.length && (
+              <Empty><SiteLink className="accent" page="forum">დასვი პირველი კითხვა</SiteLink></Empty>
             )}
-            {questions.slice(0, 3).map((q) => (
-              <button
+            {!error && !busy && questions.slice(0, 3).map((q) => (
+              <SiteLink
                 key={q.id}
                 className="mini"
-                onClick={() => go('forum/' + q.id)}
+                page={'forum/' + q.id}
               >
                 <Avatar text={q.user} />
                 <div>
                   <b>{q.title}</b>
                   <small>
-                    {q.user} · {q.replies.length} პასუხი
+                    {q.user}{q.replies.length > 0 && ' · ' + q.replies.length + ' პასუხი'}
                   </small>
                 </div>
-              </button>
+                <ChevronRight size={18} className="end" />
+              </SiteLink>
             ))}
           </section>
         </div>
         <div className="promo">
           <div>
             <h2>რა სჭირს ვაზს?</h2>
-            <p>აჩვენე ფოთლის ფოტო AI ასისტენტს.</p>
-            <button className="btn" onClick={() => modal({ type: 'photo' })}>
+            <p>ატვირთე ფოთლის ფოტო და ვაზი AI დაგეხმარება ნიშნების ამოცნობაში.</p>
+            <button className="btn" onClick={() => needUser(() => modal({ type: 'photo' }))}>
               <Camera size={19} />
               ფოტოს ატვირთვა
             </button>
@@ -394,53 +435,51 @@ export function Home() {
   )
 }
 function Catalog({ savedOnly = false }) {
-  const { articles, grapes } = useApp()
-  const { page, modal, saved, toggle, needUser } = useApp()
+  const { articles, grapes, page, modal, saved, saving, toggle } = useApp()
   const care = page === 'care' || savedOnly,
     data = care ? articles : grapes
   const [tab, filter] = useState('ყველა'),
     [query, setQ] = useState('')
-  let list = data.filter(
+  const list = data.filter(
     (a) =>
       (!savedOnly || saved.includes(a[0])) &&
       (tab === 'ყველა' || a[care ? 1 : 2] === tab) &&
-      a.slice(0, 3).join(' ').includes(query.trim()),
+      matchesSearch(query, a[0], a[1], care ? a[3] : a[2], a[4]),
   )
   return (
     <>
       {!savedOnly && (
-        <div className="toolbar">
-          <Tabs
-            list={['ყველა', ...new Set(data.map((a) => a[care ? 1 : 2]))]}
-            value={tab}
-            change={filter}
-          />
-          <Find
-            hint={care ? 'მოძებნე სტატია' : 'ჯიში ან რეგიონი'}
-            text={query}
-            update={setQ}
-          />
-        </div>
+        <Filters
+          list={['ყველა', ...new Set(data.map((a) => a[care ? 1 : 2]))]}
+          value={tab}
+          change={filter}
+          hint={care ? 'მოძებნე სტატია ან დაავადება' : 'ჯიში ან რეგიონი'}
+          text={query}
+          update={setQ}
+          count={list.length}
+        />
       )}
       {list.length ? (
         <div className="grid">
           {list.map((a, i) => (
-            <div key={i} className="card panel">
+            <div key={a[1] + ':' + a[0]} className="card panel">
               <button onClick={() => modal({ type: 'detail', a, care })}>
-                <img src={img[a[care ? 2 : 3]]} alt="" />
+                <img src={img[a[care ? 2 : 3]]} loading={i < 3 ? 'eager' : 'lazy'} alt="" />
                 <div className="pad">
                   <small>{care ? a[1] : a[1] + ' · ' + a[2]}</small>
                   {savedOnly ? <h3>{a[0]}</h3> : <h2 className="cardTitle">{a[0]}</h2>}
-                  {<p>{care ? a[3] : a[4]}</p>}
+                  <p>{care ? a[3] : a[4]}</p>
                 </div>
               </button>
               {care && (
                 <button
                   className="icon save"
+                  aria-pressed={saved.includes(a[0])}
                   aria-label={
                     saved.includes(a[0]) ? 'შენახულებიდან ამოღება' : 'შენახვა'
                   }
-                  onClick={() => needUser(() => toggle(a[0]))}
+                  disabled={!!saving}
+                  onClick={() => toggle(a[0])}
                 >
                   <Bookmark
                     fill={saved.includes(a[0]) ? 'currentColor' : 'none'}
@@ -451,12 +490,15 @@ function Catalog({ savedOnly = false }) {
             </div>
           ))}
         </div>
-      ) : (
+      ) : savedOnly ? (
         <Empty>
-          {savedOnly
-            ? 'სტატიის შესანახად დააჭირე სანიშნეს ვაზის მოვლის გვერდზე.'
-            : null}
+          სტატიის შესანახად დააჭირე სანიშნეს ვაზის მოვლის გვერდზე.
+          <SiteLink page="care" className="btn">სტატიების ნახვა</SiteLink>
         </Empty>
+      ) : data.length ? (
+        <NoMatches change={filter} update={setQ} />
+      ) : (
+        <Empty>ამ განყოფილებაში ჯერ არაფერია.</Empty>
       )}
     </>
   )
@@ -478,56 +520,72 @@ const seasonPhoto = (m) =>
   ][m]
 function Calendar({ compact = false }) {
   const [m, choose] = useState(current),
-    { done, setDone, vine, tasks } = useApp()
+    { done, setDone, saving, vine, tasks } = useApp()
   const [title, ...list] = tasks[m]
+  const completed = list.filter((task) => done.includes(task)).length
   return (
     <div className="calendar">
       {!compact && (
-        <div className="months">
-          {months.map((month, i) => (
-            <button
-              key={i}
-              className={m === i ? 'chosen' : ''}
-              onClick={() => choose(i)}
-            >
-              {month}
-            </button>
-          ))}
-        </div>
+        <>
+          <div className="monthPicker">
+            {icon(ChevronLeft, 'წინა თვე', () => choose((m + 11) % 12))}
+            <div className="select">
+              <select aria-label="აირჩიე თვე" value={m} onChange={(e) => choose(Number(e.target.value))}>
+                {months.map((month, i) => <option key={month} value={i}>{month}</option>)}
+              </select>
+              <ChevronDown size={18} />
+            </div>
+            {icon(ChevronRight, 'შემდეგი თვე', () => choose((m + 1) % 12))}
+          </div>
+          <div className="months" role="group" aria-label="აირჩიე თვე">
+            {months.map((month, i) => (
+              <button
+                key={month}
+                className={m === i ? 'chosen' : ''}
+                aria-pressed={m === i}
+                onClick={() => choose(i)}
+              >
+                {month}
+              </button>
+            ))}
+          </div>
+        </>
       )}
       <div className="panel agenda">
         <img src={img[seasonPhoto(m)]} alt="" />
         <div className="pad">
-          <div className="row accent">
+          <div className="row accent monthName">
             <CalendarCheck size={19} />
             {months[m]}
+            {m !== current && (
+              <button className="end" onClick={() => choose(current)}>
+                მიმდინარე თვე
+              </button>
+            )}
           </div>
-          <h2>{title}</h2>
+          <h2 aria-live="polite">{title}</h2>
           {compact && vine && (
             <p>
               {vine.variety} · {vine.region} · {vine.area} ჰა
             </p>
           )}
+          <div className="taskProgress">
+            <progress aria-label="შესრულებული სამუშაოები" value={completed} max={list.length || 1} />
+            <small role="status">
+              {saving === 'done' ? 'ინახება…' : `შესრულებულია ${completed} / ${list.length}`}
+            </small>
+          </div>
           {list.map((t) => (
             <label className="task" key={t}>
               <input
                 type="checkbox"
                 checked={done.includes(t)}
-                onChange={() =>
-                  setDone(
-                    done.includes(t)
-                      ? done.filter((v) => v !== t)
-                      : done.concat(t),
-                  )
-                }
+                disabled={!!saving}
+                onChange={(e) => setDone(t, e.target.checked)}
               />
               <span>{t}</span>
             </label>
           ))}
-          <small>
-            შესრულებულია {list.filter((t) => done.includes(t)).length} /{' '}
-            {list.length}
-          </small>
         </div>
       </div>
     </div>
@@ -561,10 +619,7 @@ function Vineyard() {
           <Calendar compact />
           <div className="panel pad stack advice">
             <h3>რჩევა შენი ვენახისთვის</h3>
-            <p>
-              {vine.variety} · {grapes.find((g) => g[0] === vine.variety)?.[4]}{' '}
-              {tasks[current][1]} და შედეგი სხვა რიგებს შეადარე.
-            </p>
+            <p>{grapes.find((g) => g[0] === vine.variety)?.[4] || tasks[current][1]}</p>
             <div className="row">
               <Weather />
             </div>
@@ -572,7 +627,7 @@ function Vineyard() {
         </>
       ) : (
         <div className="agenda panel">
-          <img src={img.summer} alt="" />
+          <img src={img.vineyard} alt="" />
           <div className="pad stack">
             <h2>დაამატე შენი ვენახი</h2>
             <p>
@@ -595,7 +650,7 @@ function Vineyard() {
   )
 }
 function Profile() {
-  const { user, logout, questions, modal } = useApp()
+  const { user, logout, questions, modal, busy, error, refresh, guide, guideError, retryGuide, saving } = useApp()
   return (
     <div className="stack">
       <div className="panel pad spread">
@@ -603,7 +658,7 @@ function Profile() {
           <Avatar text={user.name} />
           <h2 className="cardTitle">{user.name}</h2>
         </div>
-        <button className="btn soft" onClick={logout}>
+        <button className="btn soft" disabled={!!saving} onClick={logout}>
           <LogOut size={18} />
           გასვლა
         </button>
@@ -622,7 +677,9 @@ function Profile() {
         ჩემი ვენახი
       </SiteLink>
       <h2>ჩემი კითხვები</h2>
-      {questions.some((t) => t.owner === user.id) ? (
+      {busy || error ? (
+        <LoadStatus error={error} retry={refresh} />
+      ) : questions.some((t) => t.owner === user.id) ? (
         questions
           .filter((t) => t.owner === user.id)
           .map((t) => (
@@ -634,17 +691,19 @@ function Profile() {
         <SiteLink page="forum">კითხვა ჯერ არ დაგისვამს. გახსენი ფორუმი.</SiteLink>
       )}
       <h2>შენახული სტატიები</h2>
-      <Catalog savedOnly />
+      {guide ? <Catalog savedOnly /> : <LoadStatus error={guideError} retry={retryGuide} />}
     </div>
   )
 }
 export function Inside() {
-  const { page, modal, needUser, user, thread, busy, error } = useApp()
+  const { page, modal, needUser, user, thread, busy, error, refresh } = useApp()
   return (
     <div className="wrap inside">
-      <div className="crumb">
-        <SiteLink page="home">მთავარი</SiteLink> / {meta[page]}
-      </div>
+      <nav className="crumb" aria-label="გვერდის მდებარეობა">
+        <SiteLink page="home">მთავარი</SiteLink>
+        <ChevronRight size={15} />
+        <span aria-current="page">{meta[page]}</span>
+      </nav>
       <div className="spread pageTitle">
         <h1>
           {page === 'forum' ? 'მევენახეთა ფორუმი' : meta[page]} <Vine />
@@ -664,7 +723,7 @@ export function Inside() {
         )}
       </div>
       {['market', 'forum'].includes(page) && (busy || error) ? (
-        <Empty>{busy ? 'იტვირთება…' : error}</Empty>
+        <LoadStatus error={error} retry={refresh} />
       ) : page === 'market' ? (
         <Market />
       ) : ['grapes', 'care'].includes(page) ? (
@@ -685,7 +744,7 @@ export function Inside() {
         )
       ) : (
         <div className="panel agenda">
-          <img src={img.people} alt="მევენახეები" />
+          <img src={img.harvest} alt="ხელისგულებზე დაწყობილი შავი ყურძენი" />
           <div className="pad stack">
             <h2>საქართველო — ვაზის სამშობლო</h2>
             <p>

@@ -66,7 +66,7 @@ for (const [name, path] of Object.entries({ ...publicPaths, ...privatePaths })) 
           expect(await within(document.querySelector('main')).findByText('შესვლა')).toBeVisible()
           expect(api.get).not.toHaveBeenCalledWith('/admin/users')
         }
-        if (name === 'forum/fixture') expect(await screen.findByText(/პასუხები \(0\)/)).toBeVisible()
+        if (name === 'forum/fixture') expect(await screen.findByLabelText('შენი პასუხი')).toBeVisible()
       }
       cleanup()
     }
@@ -83,7 +83,7 @@ test('links, back navigation and threads update the actual URL and remove stale 
   expect(question.closest('a')).toHaveAttribute('href', '/thread.html?id=fixture')
   expect(canonical()).toBe(origin + '/forum.html')
   fireEvent.click(question)
-  expect(await screen.findByText(/პასუხები \(0\)/)).toBeVisible()
+  expect(await screen.findByLabelText('შენი პასუხი')).toBeVisible()
   expect(robots()).toContain('noindex')
   expect(canonical()).toBeUndefined()
   expect(document.querySelector('[property="og:title"]')).toBeNull()
