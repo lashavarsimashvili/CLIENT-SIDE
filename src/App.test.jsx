@@ -3,9 +3,10 @@ import { test, expect, vi, afterEach } from 'vitest'
 import { render, screen, fireEvent, cleanup } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { api } from './api'
+import { forecast } from './forecast'
 import App from './App'
 import '@testing-library/jest-dom/vitest'
-vi.mock('./forecast', () => ({ forecast: async () => null }))
+vi.mock('./forecast', () => ({ forecast: vi.fn(async () => null) }))
 vi.mock('./api', () => ({
   feed: async () => [],
   api: {
@@ -46,6 +47,8 @@ HTMLDialogElement.prototype.close = function () {
 }
 afterEach(() => {
   cleanup()
+  vi.restoreAllMocks()
+  forecast.mockClear()
   sessionStorage.clear()
 })
 function visit(route) {
@@ -55,6 +58,16 @@ function visit(route) {
     </MemoryRouter>,
   )
 }
+test('home and weather are usable while the catalog is pending', async () => {
+  const get = vi
+    .spyOn(api, 'get')
+    .mockImplementationOnce(() => new Promise(() => {}))
+  visit('home')
+  expect(await screen.findByRole('heading', { level: 1 })).toBeVisible()
+  expect(get).toHaveBeenCalledWith('/catalog', expect.anything())
+  expect(forecast).toHaveBeenCalledWith(0)
+  expect(screen.getByText('კალენდრის ნახვა')).toBeVisible()
+})
 for (const [path, title] of Object.entries({
   home: 'საქართველო',
   forum: 'მევენახეთა ფორუმი',

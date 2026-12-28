@@ -42,37 +42,46 @@ const dayInGeorgia = new Intl.DateTimeFormat('sv-SE', {
   day: '2-digit',
 })
 
+async function directForecast(city, signal) {
+  // Never use the authenticated Axios client for a third-party API.
+  const [latitude, longitude] = cities[city]
+  const params = new URLSearchParams({
+    latitude,
+    longitude,
+    timezone: 'Asia/Tbilisi',
+    forecast_days: 5,
+    current:
+      'temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code,is_day',
+    daily: 'temperature_2m_max,weather_code',
+  })
+  const response = await fetch(
+    'https://api.open-meteo.com/v1/forecast?' + params,
+    { credentials: 'omit', referrerPolicy: 'no-referrer', signal },
+  )
+  if (!response.ok) throw new Error('Forecast unavailable')
+  return checked(await response.json())
+}
+
 async function requestForecast(city) {
-  let backup
+  const controller = new AbortController()
+  const { signal } = controller
+  const deadline = setTimeout(() => controller.abort(), 9500)
+  let backup, timer
   try {
-    const data = checked(await api.get('/weather/' + city, { timeout: 9500 }))
-    if (!data.stale) return data
-    backup = data
-  } catch {
-    // The anonymous request below also handles Render timeouts and HTTP 503.
-  }
-  try {
-    // Never use the authenticated Axios client for a third-party API.
-    const [latitude, longitude] = cities[city]
-    const params = new URLSearchParams({
-      latitude,
-      longitude,
-      timezone: 'Asia/Tbilisi',
-      forecast_days: 5,
-      current:
-        'temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code,is_day',
-      daily: 'temperature_2m_max,weather_code',
-    })
-    const response = await fetch(
-      'https://api.open-meteo.com/v1/forecast?' + params,
-      {
-        credentials: 'omit',
-        referrerPolicy: 'no-referrer',
-        signal: AbortSignal.timeout(9000),
-      },
-    )
-    if (!response.ok) throw new Error('Forecast unavailable')
-    return checked(await response.json())
+    const server = api
+      .get('/weather/' + city, { signal })
+      .then(checked)
+      .then((data) => {
+        if (!data.stale) return data
+        backup = data
+        throw new Error('Stale forecast')
+      })
+    // Give the server a head start. On failure, try the direct source immediately.
+    const direct = new Promise((start) => {
+      timer = setTimeout(start, 1200)
+      server.catch(start)
+    }).then(() => directForecast(city, signal))
+    return await Promise.any([server, direct])
   } catch (error) {
     if (
       backup &&
@@ -81,6 +90,26 @@ async function requestForecast(city) {
     )
       return backup
     throw error
+  } finally {
+    clearTimeout(timer)
+    clearTimeout(deadline)
+    controller.abort()
+  }
+}
+
+const cacheLifetime = 10 * 60 * 1000
+function readCache(key, now, day) {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(key))
+    if (
+      saved?.expires > now &&
+      saved.expires <= now + cacheLifetime &&
+      !saved.data.stale &&
+      saved.data.daily.time[0] === day
+    )
+      return checked(saved.data)
+  } catch {
+    // A blocked or malformed browser cache must not prevent a network request.
   }
 }
 
@@ -90,7 +119,10 @@ export function forecast(city) {
   const now = Date.now()
   const day = dayInGeorgia.format(now)
   if (existing?.expires > now && existing.day === day) return existing.promise
-  const entry = { day, expires: now + 10 * 60 * 1000 }
+  const key = 'weather:v1:' + city
+  const saved = readCache(key, now, day)
+  if (saved) return Promise.resolve(saved)
+  const entry = { day, expires: now + cacheLifetime }
   entry.promise = requestForecast(city)
     .then((data) => {
       if (data.stale) {
@@ -98,6 +130,15 @@ export function forecast(city) {
           now + 60000,
           Date.parse(data.fetchedAt) + 3600000,
         )
+      } else {
+        try {
+          sessionStorage.setItem(
+            key,
+            JSON.stringify({ expires: entry.expires, data }),
+          )
+        } catch {
+          // The in-memory cache still works when storage is unavailable.
+        }
       }
       return data
     })

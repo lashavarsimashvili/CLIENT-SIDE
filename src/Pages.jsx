@@ -246,7 +246,7 @@ export function Header() {
   )
 }
 export function Home() {
-  const { tasks } = useApp()
+  const { guide, tasks } = useApp()
   const { go, modal, questions, busy, error } = useApp(),
     [slide, show] = useState(0)
   const [line, line2, desc, photo, cta, target, I] = slides[slide],
@@ -265,6 +265,7 @@ export function Home() {
           className={'heroimg photo' + slide}
           key={photo}
           src={img[photo]}
+          fetchPriority="high"
           alt=""
         />
         <div className="wrap heroIn">
@@ -323,7 +324,7 @@ export function Home() {
         <div className="features">
           {sections.slice(0, 4).map(([id, title, Icon, pic]) => (
             <a href={'#/' + id} className="feature" key={id}>
-              <img src={img[pic]} alt="" />
+              <img src={img[pic]} alt="" loading="lazy" />
               <span>
                 <Icon />
               </span>
@@ -335,14 +336,14 @@ export function Home() {
           <section>
             <h2>ამ თვის საქმეები</h2>
             <a href="#/calendar" className="panel seasonal">
-              <img src={img[seasonPhoto(current)]} alt="" />
+              <img src={img[seasonPhoto(current)]} alt="" loading="lazy" />
               <div className="pad">
                 <div className="row accent">
                   <CalendarDays size={18} />
                   {months[current]}
                 </div>
-                <h3>{tasks[current][0]}</h3>
-                <p>{tasks[current].slice(1).join(' • ')}</p>
+                <h3>{guide ? tasks[current][0] : 'კალენდრის ნახვა'}</h3>
+                {guide && <p>{tasks[current].slice(1).join(' • ')}</p>}
               </div>
             </a>
           </section>
@@ -386,7 +387,7 @@ export function Home() {
               ფოტოს ატვირთვა
             </button>
           </div>
-          <img src={img.leaf} alt="ვაზის ფოთოლი" />
+          <img src={img.leaf} alt="ვაზის ფოთოლი" loading="lazy" />
         </div>
       </div>
     </>

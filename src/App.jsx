@@ -262,9 +262,7 @@ export default function App() {
           </div>
         )}
         {!guide &&
-        ['home', 'grapes', 'calendar', 'care', 'vine', 'profile'].includes(
-          page,
-        ) ? (
+        ['grapes', 'calendar', 'care', 'vine', 'profile'].includes(page) ? (
           <Empty>{problem || 'იტვირთება…'}</Empty>
         ) : (
           <Routes>
