@@ -16,7 +16,7 @@ import { months, regions } from './data.js'
 
 import { Weather } from './Weather'
 
-import { Avatar, Select } from './ui'
+import { Avatar, Select, SiteLink } from './ui'
 import { useApp, current, img } from './context'
 import { api, fileData } from './api'
 
@@ -476,10 +476,10 @@ function Detail({ a, care }) {
       ) : (
         <>
           <p>{a[4]}</p>
-          <a href="#/calendar" onClick={() => modal(null)} className="btn soft">
+          <SiteLink page="calendar" onClick={() => modal(null)} className="btn soft">
             <CalendarDays size={18} />
             სამუშაოების კალენდარი
-          </a>
+          </SiteLink>
         </>
       )}
     </div>

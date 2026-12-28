@@ -1,0 +1,11 @@
+/* Preserve the original h3 presentation for second-level titles. */
+h2.cardTitle {
+  display: block;
+  font-size: 1.3rem;
+}
+.card .cardTitle {
+  margin: 8px 0;
+}
+.post .cardTitle {
+  margin: 19px 0 8px;
+}

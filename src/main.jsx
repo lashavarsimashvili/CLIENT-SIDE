@@ -1,11 +1,10 @@
 import { createRoot } from 'react-dom/client'
-import { HashRouter, Routes, Route } from 'react-router-dom'
+import { BrowserRouter } from 'react-router-dom'
 import App from './App'
 import './index.css'
+import './headings.css'
 createRoot(document.getElementById('root')).render(
-  <HashRouter>
-    <Routes>
-      <Route path="*" element={<App />} />
-    </Routes>
-  </HashRouter>,
+  <BrowserRouter>
+    <App />
+  </BrowserRouter>,
 )
