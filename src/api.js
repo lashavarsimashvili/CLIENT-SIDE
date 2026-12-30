@@ -17,12 +17,15 @@ api.interceptors.response.use(
       e.config.url !== '/login'
     )
       window.dispatchEvent(new Event('expired'))
-    return Promise.reject(
-      new Error(
-        e.response?.data?.message ||
-          'სერვერთან კავშირი ვერ დამყარდა. სცადე ხელახლა.',
-      ),
+    const data = e.response?.data
+    const error = new Error(
+      data?.message || 'სერვერთან კავშირი ვერ დამყარდა. სცადე ხელახლა.',
     )
+    if (data?.usage) {
+      error.usage = data.usage
+      error.rateLimited = e.response.status === 429
+    }
+    return Promise.reject(error)
   },
 )
 export async function feed(path) {

@@ -365,11 +365,43 @@ function Rename() {
 function Chat({ upload = false }) {
   const { messages, setMessages, modal, user, needUser } = useApp(),
     [typing, wait] = useState(false),
+    [usage, setUsage] = useState(null),
     [text, change] = useState(''),
     [photo, set] = useState(''),
     [reading, setReading] = useState(false),
     [err, warn] = useState(''),
     box = useRef()
+  const userId = user?.id
+  const exhausted = usage?.remaining === 0
+  const photosExhausted = usage?.photosRemaining === 0
+  useEffect(() => {
+    if (!userId) return
+    const controller = new AbortController()
+    api.get('/assistant/usage', { signal: controller.signal })
+      .then(data => {
+        if (!controller.signal.aborted && data) setUsage(current => current ?? data)
+      })
+      .catch(() => {}) // The server still checks the budget on every submission.
+    return () => controller.abort()
+  }, [userId])
+  useEffect(() => {
+    if (!usage?.resetAt) return
+    const timer = setTimeout(() => {
+      setUsage(null)
+      warn('')
+    }, Math.max(0, usage.resetAt - Date.now()))
+    return () => clearTimeout(timer)
+  }, [usage?.resetAt])
+  const counter = usage && (
+    <small aria-live="polite">
+      {exhausted
+        ? (usage.siteFull ? 'საიტის დღიური ლიმიტი ამოიწურა.' : 'დღიური ლიმიტი ამოწურე.') +
+          ' სცადე თბილისის დროით 00:00-ის შემდეგ.'
+        : photosExhausted
+          ? `დღეს დაგრჩა ${usage.remaining} ტექსტური კითხვა. ფოტოების ლიმიტი ამოწურე.`
+          : `დღეს დაგრჩა ${usage.remaining} კითხვა, მათგან ${usage.photosRemaining} შეგიძლია ფოტოთი დასვა.`}
+    </small>
+  )
   async function send(q) {
     if (!user) {
       modal({
@@ -378,7 +410,7 @@ function Chat({ upload = false }) {
       })
       return
     }
-    if (!q.trim() || typing) return
+    if (!q.trim() || typing || exhausted || (upload && photosExhausted)) return
     wait(true)
     warn('')
     try {
@@ -389,19 +421,22 @@ function Chat({ upload = false }) {
           .slice(-6)
           .map((m) => ({ mine: m.mine === true, text: m.text.slice(0, 3000) })),
       })
+      if (result.usage) setUsage(result.usage)
       setMessages((m) => [...m, { mine: true, text: q }, { mine: false, text: result.text }])
       change('')
       set('')
       if (upload) modal({ type: 'chat' })
     } catch (error) {
-      warn(error.message)
+      if (error.usage) setUsage(error.usage)
+      const dailyLimit = error.usage?.remaining === 0 || (upload && error.usage?.photosRemaining === 0)
+      if (!error.rateLimited || !dailyLimit) warn(error.message)
     } finally {
       wait(false)
     }
   }
   useEffect(() => {
     if (box.current) box.current.scrollTop = box.current.scrollHeight
-  }, [messages, typing, err])
+  }, [messages, typing, err, usage])
   const error = err && (
     <p role="alert" className="err">
       {err}
@@ -414,10 +449,11 @@ function Chat({ upload = false }) {
           ფოტო ანალიზისთვის გადაეცემა Google Gemini-ს. ნუ ატვირთავ პირად
           მონაცემებს. სავარაუდო დიაგნოზი გადაამოწმე აგრონომთან.
         </small>
+        {counter}
         <PhotoInput
           photo={photo}
           set={set}
-          busy={typing}
+          busy={typing || photosExhausted}
           reading={reading}
           setReading={setReading}
           required
@@ -425,7 +461,7 @@ function Chat({ upload = false }) {
         {error}
         <button
           className="btn"
-          disabled={!photo || typing || reading}
+          disabled={!photo || typing || reading || photosExhausted}
           onClick={() =>
             send('რა ნიშნები ჩანს ვაზის ამ ფოტოზე და რა გადავამოწმო?')
           }
@@ -451,12 +487,13 @@ function Chat({ upload = false }) {
         ))}
         {typing && <p role="status">ვაზი პასუხს ამზადებს…</p>}
         {error}
+        {counter}
         <div className="suggest">
           {!user ? (
             <button onClick={() => send('')}>შესვლა ჩატის დასაწყებად</button>
           ) : (
             <button
-              disabled={typing}
+              disabled={typing || exhausted}
               onClick={() =>
                 send('რა სამუშაოებია ვენახში ამ თვეში? თვეა ' + months[current])
               }
@@ -465,7 +502,7 @@ function Chat({ upload = false }) {
             </button>
           )}
           <button
-            disabled={typing}
+            disabled={typing || photosExhausted}
             onClick={() => needUser(() => modal({ type: 'photo' }))}
           >
             <Camera size={16} />
@@ -483,7 +520,7 @@ function Chat({ upload = false }) {
         <input
           aria-label="შეკითხვა"
           placeholder="დასვი კითხვა…"
-          disabled={!user}
+          disabled={!user || exhausted}
           readOnly={typing}
           maxLength={1500}
           value={text}
@@ -492,7 +529,7 @@ function Chat({ upload = false }) {
         <button
           className="icon"
           aria-label="გაგზავნა"
-          disabled={typing || !text.trim()}
+          disabled={typing || exhausted || !text.trim()}
         >
           <Send size={19} />
         </button>

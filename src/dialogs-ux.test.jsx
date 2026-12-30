@@ -6,7 +6,7 @@ import { Dialog } from './Dialogs'
 import { ctx } from './context'
 import { api, fileData } from './api'
 
-vi.mock('./api', () => ({ api: { post: vi.fn() }, fileData: vi.fn() }))
+vi.mock('./api', () => ({ api: { get: vi.fn(), post: vi.fn() }, fileData: vi.fn() }))
 HTMLDialogElement.prototype.showModal = function () { this.open = true }
 HTMLDialogElement.prototype.close = function () { this.open = false }
 
@@ -46,6 +46,36 @@ test('photo selection starts only after the guest login callback', () => {
   expect(needUser).toHaveBeenCalledOnce()
   needUser.mock.calls[0][0]()
   expect(modal).toHaveBeenCalledWith({ type: 'photo' })
+  expect(api.get).not.toHaveBeenCalled()
+})
+
+test('an exhausted photo allowance leaves text chat available', async () => {
+  api.get.mockResolvedValueOnce({ remaining: 7, photosRemaining: 0 })
+  openDialog('chat', { user: { id: 'one' } })
+  await screen.findByText(/7 ტექსტური კითხვა/)
+  expect(screen.getByLabelText('შეკითხვა')).toBeEnabled()
+  expect(screen.getByRole('button', { name: 'ფოთლის შემოწმება' })).toBeDisabled()
+})
+
+test('daily usage is refreshed after sending the last question', async () => {
+  api.get.mockResolvedValueOnce({ remaining: 1, photosRemaining: 1 })
+  api.post.mockResolvedValueOnce({ text: 'პასუხი', usage: { remaining: 0, photosRemaining: 0 } })
+  openDialog('chat', { user: { id: 'one' }, setMessages: vi.fn() })
+  await screen.findByText(/დაგრჩა 1 კითხვა/)
+  fireEvent.change(screen.getByLabelText('შეკითხვა'), { target: { value: 'ტესტი' } })
+  fireEvent.click(screen.getByLabelText('გაგზავნა'))
+  await screen.findByText(/დღიური ლიმიტი ამოწურე/)
+  expect(screen.getByLabelText('შეკითხვა')).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'ამ თვის სამუშაოები' })).toBeDisabled()
+  expect(api.post).toHaveBeenCalledOnce()
+})
+
+test('the site limit also applies to the photo dialog opened directly', async () => {
+  api.get.mockResolvedValueOnce({ remaining: 0, photosRemaining: 0, siteFull: true })
+  openDialog('photo', { user: { id: 'one' } })
+  await screen.findByText(/საიტის დღიური ლიმიტი/)
+  expect(screen.getByLabelText('ფოტოს არჩევა')).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'ფოტოს ანალიზი' })).toBeDisabled()
 })
 
 test('a pending replacement cannot submit the previous photo', async () => {
