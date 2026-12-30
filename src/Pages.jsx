@@ -3,6 +3,8 @@ import { useState, useEffect, useRef } from 'react'
 
 import {
   ArrowRight,
+  ArrowLeft,
+  ArrowUpRight,
   ChevronLeft,
   ChevronRight,
   House,
@@ -14,7 +16,6 @@ import {
   UserRound,
   BookOpen,
   CalendarDays,
-  Sprout,
   Grape,
   Bookmark,
   Plus,
@@ -46,7 +47,7 @@ const slides = [
   [
     'ვენახის მოვლა',
     'ოთხივე სეზონზე',
-    'დაგეგმე ვენახის სამუშაოები თვეების მიხედვით და მონიშნე შესრულებული საქმეები.',
+    'დაგეგმე სამუშაოები თვეების მიხედვით და მონიშნე, რა გააკეთე.',
     'summer',
     'კალენდარი',
     'calendar',
@@ -55,7 +56,7 @@ const slides = [
   [
     'ქართული ვაზის',
     'მრავალფეროვნება',
-    'გაიცანი საქართველოს რეგიონებში გავრცელებული ვაზის ჯიშები და მათი თავისებურებები.',
+    'გაიგე, სად ხარობს ვაზის თითოეული ჯიში და რა გამოარჩევს მას.',
     'purple',
     'ვაზის ჯიშები',
     'grapes',
@@ -129,6 +130,16 @@ export function Header() {
     [menu, set] = useState(''),
     ref = useRef(null)
   useEffect(() => {
+    if (page !== 'home') return
+    const node = ref.current
+    function setBar() {
+      node.toggleAttribute('data-solid', window.scrollY > 12)
+    }
+    setBar()
+    window.addEventListener('scroll', setBar, { passive: true })
+    return () => window.removeEventListener('scroll', setBar)
+  }, [page])
+  useEffect(() => {
     if (!menu) return
     const trigger = ref.current.querySelector('[aria-expanded="true"]')
     function out(e) {
@@ -139,7 +150,7 @@ export function Header() {
         }
         return
       }
-      const insideMenu = trigger?.contains(e.target) ||
+      const insideMenu = e.composedPath().includes(trigger) ||
         ref.current?.querySelector('.drop')?.contains(e.target)
       if (!insideMenu || (e.type === 'click' && e.target.closest('a'))) set('')
     }
@@ -187,7 +198,7 @@ export function Header() {
     </>
   )
   return (
-    <header ref={ref}>
+    <header ref={ref} className={page === 'home' ? 'frontHeader' : undefined}>
       <button className="skipLink btn" onClick={() => document.getElementById('content').focus()}>
         შინაარსზე გადასვლა
       </button>
@@ -272,12 +283,21 @@ export function Header() {
 export function Home() {
   const { guide, tasks, guideError, retryGuide, needUser, modal, questions, busy, error, refresh } = useApp()
   const [slide, show] = useState(0)
-  const [line, line2, desc, photo, cta, target, I] = slides[slide],
-    swipe = useRef(null)
+  const [line, line2, desc, photo, cta, target, I] = slides[slide]
+  const swipe = useRef(null)
+  const turn = (direction) => show(i => (i + direction + slides.length) % slides.length)
+
+  function explore() {
+    const section = document.getElementById('explore')
+    section.focus({ preventScroll: true })
+    section.scrollIntoView({
+      behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'instant' : 'smooth',
+    })
+  }
   return (
     <>
       <section
-        className="hero"
+        className={'frontCover scene-' + slide}
         aria-label="მევენახის გზამკვლევი"
         onTouchStart={(e) => {
           swipe.current = e.touches.length === 1 && !e.target.closest('button,a')
@@ -291,145 +311,124 @@ export function Home() {
           const end = e.changedTouches[0]
           const dx = start.clientX - end.clientX
           if (Math.abs(dx) > Math.max(60, Math.abs(start.clientY - end.clientY) * 1.4))
-            show((slide + Math.sign(dx) + slides.length) % slides.length)
+            turn(Math.sign(dx))
         }}
       >
-        <img
-          className={'heroimg photo' + slide}
-          key={photo}
-          src={'/' + photo + '.webp'}
-          fetchPriority="high"
-          alt=""
-        />
-        <div className="wrap heroIn">
-          <div className="copy" key={slide}>
-            <h1>
-              {line}
-              <br />
-              {line2}
-            </h1>
-            <p>{desc}</p>
-            <div className="row">
-              {target === 'explore' ? (
-                <button
-                  className="btn ivory"
-                  onClick={() => {
-                    const section = document.getElementById('explore')
-                    section.focus({ preventScroll: true })
-                    section.scrollIntoView({
-                      behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'instant' : 'smooth',
-                    })
-                  }}
-                >
-                  <I size={21} />
-                  {cta}
-                </button>
-              ) : (
-                <SiteLink className="btn ivory" page={target}>
-                  <I size={21} />
-                  {cta}
+        <picture key={photo}>
+          {slide === 0 && (
+            <>
+              <source media="(max-width: 690px)" srcSet="/valley-mobile.webp" />
+              <source srcSet="/valley.webp" type="image/webp" />
+            </>
+          )}
+          <img className="heroimg" src={'/' + photo + '.webp'} fetchPriority="high" alt="" />
+        </picture>
+        <div className="wrap frontBody">
+          <div className="frontStory" aria-live="polite" aria-atomic="true">
+            <div key={slide}>
+              <h1>{line}<br />{line2}</h1>
+              <p>{desc}</p>
+              <div className="row coverLinks">
+                {target === 'explore' ? (
+                  <button className="coverButton" onClick={explore}>
+                    <I size={21} /> {cta}
+                  </button>
+                ) : (
+                  <SiteLink className="coverButton" page={target}>
+                    <I size={21} /> {cta}
+                  </SiteLink>
+                )}
+                <SiteLink className="coverText" page="vine">
+                  ჩემი ვენახი <ArrowUpRight size={19} />
                 </SiteLink>
-              )}
-              <SiteLink className="btn glass" page="vine">
-                <Sprout size={22} />
-                ჩემი ვენახი
-              </SiteLink>
+              </div>
             </div>
           </div>
-          <div className="heroFoot">
-            <div className="dots">
-              {slides.map(([l, r], i) => (
-                <button
-                  key={i}
-                  className={slide === i ? 'on' : ''}
-                  aria-label={l + ' ' + r}
-                  aria-pressed={slide === i}
-                  onClick={() => show(i)}
-                >
-                  <span />
-                </button>
-              ))}
+          <div className="frontTools">
+            <div className="frameControls" role="group" aria-label="სლაიდები">
+              {icon(ArrowLeft, 'წინა სლაიდი', () => turn(-1))}
+              <b aria-hidden="true">0{slide + 1}</b>
+              <div className="dots">
+                {slides.map(([l, r], i) => (
+                  <button
+                    key={i}
+                    aria-label={l + ' ' + r}
+                    aria-pressed={slide === i}
+                    onClick={() => show(i)}
+                  >
+                    <span />
+                  </button>
+                ))}
+              </div>
+              <span aria-hidden="true">0{slides.length}</span>
+              {icon(ArrowRight, 'შემდეგი სლაიდი', () => turn(1))}
             </div>
             <Weather />
           </div>
         </div>
       </section>
-      <div className="wrap below" id="explore" tabIndex={-1}>
-        <h2>
-          აღმოაჩინე <Vine />
-        </h2>
-        <div className="features">
-          {sections.slice(0, 4).map(([id, title, Icon, pic]) => (
-            <SiteLink page={id} className="feature" key={id}>
-              <img src={img[pic]} alt="" loading="lazy" />
-              <span>
-                <Icon />
-              </span>
-              <h3>{title}</h3>
+      <div className="homeJournal" id="explore" tabIndex={-1}>
+        <nav className="wrap chapters" aria-label="გზამკვლევის განყოფილებები">
+          {sections.slice(0, 4).map(([id, title]) => (
+            <SiteLink page={id} className={'chapter chapter-' + id} key={id}>
+              <span className="etching" aria-hidden="true" />
+              <span>{title}<ArrowUpRight size={18} /></span>
             </SiteLink>
           ))}
-        </div>
-        <div className="split">
-          <section>
-            <h2>ამ თვის საქმეები</h2>
-            <SiteLink page="calendar" className="panel seasonal">
-              <img src={img[seasonPhoto(current)]} alt="" loading="lazy" />
-              <div className="pad">
-                <div className="row accent">
-                  <CalendarDays size={18} />
-                  {months[current]}
-                  <ArrowRight className="end" size={18} />
-                </div>
-                <h3>{guide ? tasks[current][0] : 'კალენდრის ნახვა'}</h3>
-                {guide && (
-                  <ul>
-                    {tasks[current].slice(1, 4).map((task) => <li key={task}>{task}</li>)}
-                  </ul>
-                )}
-              </div>
+        </nav>
+        <section className="wrap monthStory">
+          <div className="monthText">
+            <div className="monthKicker">
+              <CalendarDays size={19} /> {months[current]} <span /> ამ თვის საქმეები
+            </div>
+            <h2>{guide ? tasks[current][0] : 'კალენდრის ნახვა'}</h2>
+            {guide ? (
+              <ol>
+                {tasks[current].slice(1, 4).map(t => <li key={t}>{t}</li>)}
+              </ol>
+            ) : <LoadStatus error={guideError} retry={retryGuide} />}
+            <SiteLink page="calendar" className="journalLink">
+              სამუშაოების კალენდარი <ArrowRight size={19} />
             </SiteLink>
-            {guideError && <LoadStatus error={guideError} retry={retryGuide} />}
-          </section>
-          <section data-nosnippet="">
+          </div>
+          <img src={img[seasonPhoto(current)]} loading="lazy" alt="" />
+        </section>
+        <div className="wrap communityNotes">
+          <section data-nosnippet="" className="frontForum">
             <div className="spread">
-              <h2>ფორუმი</h2>
-              <SiteLink page="forum" className="accent">
-                ყველა კითხვა
+              <h2>მევენახეთა ფორუმი</h2>
+              <SiteLink page="forum" className="journalLink">
+                ყველა კითხვა <ArrowUpRight size={18} />
               </SiteLink>
             </div>
             {busy || error ? (
               <LoadStatus error={error} retry={refresh} />
-            ) : !questions.length && (
-              <Empty><SiteLink className="accent" page="forum">დასვი პირველი კითხვა</SiteLink></Empty>
-            )}
-            {!error && !busy && questions.slice(0, 3).map((q) => (
-              <SiteLink
-                key={q.id}
-                className="mini"
-                page={'forum/' + q.id}
-              >
+            ) : !questions.length ? (
+              <div className="forumInvite">
+                <p>რა ხდება შენს ვენახში? ჰკითხე სხვა მევენახეებს ან გაუზიარე შენი გამოცდილება.</p>
+                <button className="journalLink" onClick={() => needUser(() => modal({ type: 'question' }))}>
+                  დასვი პირველი კითხვა <ArrowRight size={18} />
+                </button>
+              </div>
+            ) : questions.slice(0, 3).map((q) => (
+              <SiteLink key={q.id} className="mini" page={'forum/' + q.id}>
                 <Avatar text={q.user} />
                 <div>
                   <b>{q.title}</b>
-                  <small>
-                    {q.user}{q.replies.length > 0 && ' · ' + q.replies.length + ' პასუხი'}
-                  </small>
+                  <small>{q.user}{q.replies.length > 0 && ' · ' + q.replies.length + ' პასუხი'}</small>
                 </div>
                 <ChevronRight size={18} className="end" />
               </SiteLink>
             ))}
           </section>
-        </div>
-        <div className="promo">
-          <div>
+          <section className="leafStory">
+            <img src={img.leaf} alt="" loading="lazy" />
             <h2>რა სჭირს ვაზს?</h2>
-            <p>ატვირთე ფოთლის ფოტო და ვაზი AI დაგეხმარება ნიშნების ამოცნობაში.</p>
-            <button className="btn" onClick={() => needUser(() => modal({ type: 'photo' }))}>
-              <Camera size={19} />
-              ფოტოს ატვირთვა
+            <p>ატვირთე ფოთლის ფოტო. ვაზი AI დაგეხმარება დაავადების შესაძლო ნიშნების ამოცნობაში.</p>
+            <button className="coverButton" onClick={() => needUser(() => modal({ type: 'photo' }))}>
+              <Camera size={19} /> ფოტოს ატვირთვა
             </button>
-          </div>
-          <img src={img.leaf} alt="ვაზის ფოთოლი" loading="lazy" />
+          </section>
         </div>
       </div>
     </>

@@ -4,6 +4,7 @@ import App from './App'
 import './index.css'
 import './headings.css'
 import './comfort.css'
+import './home.css'
 createRoot(document.getElementById('root')).render(
   <BrowserRouter>
     <App />

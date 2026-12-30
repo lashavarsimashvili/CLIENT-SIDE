@@ -1,0 +1,461 @@
+/* Home only. Use the same colors, Georgian typefaces and margins as the catalog. */
+.frontHeader, .frontCover {
+  --mast-height: clamp(82px, 6.3vw, 96px);
+  --ivory: #fffdf3;
+}
+.frontHeader {
+  margin-bottom: calc(-1 * var(--mast-height));
+  transition: background-color .2s, color .2s, box-shadow .2s;
+}
+.frontHeader .head {
+  height: var(--mast-height);
+  gap: 10px;
+}
+.frontHeader:not([data-solid]) {
+  background: transparent;
+  box-shadow: none;
+  color: var(--ivory);
+}
+.frontHeader:not([data-solid]) .head {
+  border-bottom: 1px solid #fff6db55;
+}
+.frontHeader:not([data-solid]) .logo,
+.frontHeader:not([data-solid]) .head nav .active,
+.frontHeader:not([data-solid]) .head nav > a:hover,
+.frontHeader:not([data-solid]) .navdrop button:hover,
+.frontHeader:not([data-solid]) .login:hover {
+  color: var(--ivory);
+}
+.frontHeader .head nav .active { font-weight: 600 }
+.frontHeader .head nav .active::after { height: 1.5px; bottom: 23% }
+.frontHeader .drop { color: var(--ink) }
+.frontHeader .auth .btn {
+  padding: 10px 20px;
+  font-weight: 570;
+  min-height: 44px;
+  border-radius: 7px;
+}
+.frontHeader:not([data-solid]) .auth::before { background: #fff6db66 }
+.frontHeader:not([data-solid]) .auth .btn {
+  color: inherit;
+  border: 1px solid #fffdf3c4;
+  background: transparent;
+}
+.frontHeader:not([data-solid]) .auth .btn:hover {
+  background: var(--ivory);
+  color: #152f24;
+}
+.frontHeader:not([data-solid]) .icon:hover { background: #ffffff26 }
+.frontHeader .login:hover { text-decoration: underline; text-underline-offset: 4px }
+.frontHeader .head nav > a:not(.active):hover,
+.frontHeader .head .navdrop > button:not(.active):hover { opacity: .8 }
+.frontHeader .head nav { gap: clamp(18px, 2.2vw, 39px) }
+.frontHeader .btn:hover { transform: none; box-shadow: none; filter: none }
+@media(min-width:1070px) and (max-width:1210px) {
+  .frontHeader .head nav { gap: 15px }
+  .frontHeader .auth .btn { padding-inline: 13px }
+}
+@media(max-width:1069px) {
+  .frontHeader, .frontCover { --mast-height: 78px }
+}
+@media(max-width:710px) {
+  .frontHeader .head { width: 92% }
+  .frontHeader .auth .btn { padding-inline: 12px }
+}
+@media(max-width:619px) {
+  .frontHeader, .frontCover { --mast-height: 71px }
+}
+@media(max-width:345px) {
+  .frontHeader .logo { font-size: .87rem; gap: 4px }
+  .frontHeader .logo svg { width: 32px }
+}
+
+/* Keep the floating chat clear of the weather and the forum link on short screens. */
+@media (min-width:1280px) and (max-width:1599px) and (max-height:59vw) {
+  .frontHeader ~ .assistant {
+    right: 13px;
+    bottom: 16px;
+    min-height: 48px;
+    height: 48px;
+    padding: 0 10px;
+    font-size: .86rem;
+    gap: 6px;
+  }
+  .frontHeader ~ .assistant svg { width: 20px }
+}
+@media (min-width:620px) and (max-width:1279px) and (max-height:800px),
+       (min-width:1280px) and (max-width:1659px) and (max-height:48vw) {
+  .frontHeader ~ .assistant {
+    right: 10px;
+    bottom: 14px;
+    padding: 0;
+    width: 48px;
+    min-height: 48px;
+    height: 48px;
+  }
+  .frontHeader ~ .assistant span { display: none }
+}
+@media (max-width:619px) {
+  .frontHeader ~ .assistant { width: 48px; height: 48px; right: 10px; bottom: 12px }
+}
+
+/* The landscape is full bleed; the reading edge aligns with the masthead. */
+.frontCover {
+  isolation: isolate;
+  position: relative;
+  background: #132d1f;
+  overflow: hidden;
+  color: var(--ivory);
+}
+.frontCover .heroimg { object-position: 65% 92%; animation: printIn .5s ease-out }
+.frontCover.scene-1 .heroimg { object-position: 60% 61% }
+.frontCover.scene-2 .heroimg { object-position: 56% 46% }
+.frontCover::after {
+  position: absolute;
+  content: '';
+  z-index: -1;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(7,20,13,.76), rgba(7,20,13,.33) 16%, transparent 34%, transparent 70%, rgba(7,20,13,.78)),
+    linear-gradient(90deg, rgba(5,20,12,.66), rgba(6,19,13,.4) 34%, transparent 63%);
+}
+.frontCover:not(.scene-0)::after {
+  background:
+    linear-gradient(180deg, #04120bd9, transparent 42%, transparent 61%, #021007c2),
+    linear-gradient(90deg,#06170fbc, #06170f82 40%,transparent 85%);
+}
+.frontBody {
+  min-height: clamp(550px, 45.6vw, 820px);
+  padding-top: var(--mast-height);
+  display: grid;
+  grid-template-rows: 1fr auto;
+}
+.frontStory {
+  align-self: center;
+  padding-block: clamp(55px, 5vw, 94px) clamp(38px, 4.7vw, 84px);
+}
+.frontStory > div { animation: appear .4s ease-out }
+.frontStory h1 {
+  font-weight: 580;
+  line-height: 1.19;
+  letter-spacing: -.043em;
+  font-size: clamp(2.4rem, 4.75vw, 5.6rem);
+  text-wrap: balance;
+  text-shadow: 0 2px 18px #05120b26;
+}
+.frontStory p {
+  font-size: clamp(1rem,1.26vw,1.29rem);
+  line-height: 1.7;
+  max-width: min(29em, 42vw);
+  margin: clamp(18px,1.6vw,28px) 0 clamp(26px,2.28vw,39px);
+  text-shadow: 0 1px 6px #07160ca6;
+  text-wrap: pretty;
+}
+.coverLinks { gap: clamp(26px,2.55vw,46px) }
+.coverButton, .coverText, .journalLink {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 11px;
+  font-size: clamp(.94rem,1.09vw,1.04rem);
+  font-weight: 590;
+  min-height: 46px;
+  line-height: 1.4;
+}
+.coverButton {
+  color: #153b2b;
+  background: #fffdf3;
+  padding: 14px 27px;
+  min-height: 53px;
+  border-radius: 7px;
+}
+.coverButton:hover { background: #e7eddc }
+.coverText, .journalLink { position: relative }
+.coverText::after {
+  position: absolute;
+  bottom: 3px;
+  content: '';
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: #fffdf39e;
+}
+.coverText svg, .journalLink svg, .chapter svg { transition: transform .24s }
+.coverText:hover svg, .chapter:hover svg { transform: translate(2px,-2px) }
+.frontTools, .frameControls {
+  display: flex;
+  align-items: center;
+}
+.frontTools {
+  justify-content: space-between;
+  padding-bottom: clamp(27px,2.5vw,46px);
+}
+.frameControls {
+  font-size: .91rem;
+  font-variant-numeric: tabular-nums;
+  gap: 13px;
+}
+.frameControls b { margin-left: 7px; font-weight: 600 }
+.frameControls > span { margin-right: 7px; color: #fffdf3ca }
+.frameControls .icon {
+  border: 1px solid #fffdf38c;
+}
+.frameControls .icon:hover { background: var(--ivory); color: #143827 }
+.frameControls .dots { margin: 0; gap: 0 }
+.frameControls .dots button { width: clamp(28px,2.5vw,48px); padding: 0; height: 44px }
+.frameControls .dots span {
+  width: 100%;
+  border-radius: 0;
+  height: 2px;
+  background: #fffdf359;
+}
+.frameControls .dots [aria-pressed="true"] span, .frameControls .dots button:hover span { background: var(--ivory) }
+.frontTools .weather {
+  color: var(--ivory);
+  background: none;
+  backdrop-filter: none;
+  border: none;
+  padding: 0;
+  min-height: 44px;
+  font-weight: 530;
+  font-size: 1rem;
+  gap: 9px;
+  text-shadow: 0 1px 7px #09170a9c;
+}
+.frontTools .weather:hover { text-decoration: underline; text-underline-offset: 5px }
+.frontTools .weather b { font-size: 1.24rem; font-weight: 590 }
+.frontTools .weather svg:first-child { width: 30px; color: #f6d790; stroke-width: 1.7 }
+.frontTools .weather span { margin-inline: 6px; height: 21px }
+@keyframes printIn { from { opacity: .55 } }
+
+@media (max-width:1069px) {
+  .frontBody { min-height: 535px }
+  .frontCover .heroimg { object-position: 63% center }
+  .frontStory h1 { font-size: 5.28vw }
+  .frontStory p { max-width: 48vw; min-height: 3lh; align-content: center }
+  .coverButton { min-height: 48px; padding: 12px 20px }
+  .coverLinks { gap: 23px }
+}
+@media (max-width:690px) {
+  .frontBody { min-height: clamp(600px, 155vw, 730px) }
+  .frontCover .heroimg { object-position: 82% center }
+  .frontCover::after {
+    background: linear-gradient(180deg, #09160aa6, transparent 24%, transparent 32%, #07160d4d 44%, #07160dc9 67%, #06170eed);
+  }
+  .frontCover:not(.scene-0)::after {
+    background: linear-gradient(180deg, #07160dd9, #07160d14 31%, #07160db8 55%, #07160df5);
+  }
+  .frontStory { align-self: end; padding: clamp(150px,47vw,240px) 0 34px }
+  .frontStory h1 { font-size: clamp(1.89rem,9.52vw,3.25rem); font-weight: 620; line-height: 1.23 }
+  .scene-2 .frontStory h1 { font-size: min(8.9vw,3.25rem) }
+  .frontStory p { font-size: .96rem; line-height: 1.65; max-width: 29em; margin: 16px 0 23px; min-height: 0 }
+  .coverButton { font-size: .9rem; gap: 8px; padding-inline: 17px }
+  .coverText { font-size: .9rem; gap: 7px }
+  .coverLinks { gap: 23px }
+  .frontTools { padding-bottom: 19px }
+  .frameControls { gap: 7px; font-size: .83rem }
+  .frameControls b, .frameControls > span { margin: 0 }
+  .frameControls .icon { border: 0; width: 34px }
+  .frameControls .dots button { width: 23px; min-width: 23px }
+  .frameControls { margin-left: -7px }
+  .frontTools .weather { font-size: .85rem; gap: 5px }
+  .frontTools .weather b { font-size: .91rem }
+  .frontTools .weather span { margin: 0 3px; height: 16px }
+  .frontTools .weather svg:first-child { width: 22px }
+  .frontTools .weather svg:nth-of-type(2) { display: none }
+}
+@media (max-width:470px) {
+  .frameControls .icon { display: none }
+  .frameControls { margin-left: 0; gap: 8px }
+  .frameControls .dots button { min-width: 26px }
+}
+@media (max-width:383px) {
+  .frontStory p { min-height: 3lh }
+  .frontTools .weather { font-size: .81rem; gap: 4px }
+  .frontTools .weather svg:first-child { display: none }
+  .frameControls .dots button { min-width: 24px }
+  .frameControls { gap: 5px }
+}
+@media (max-width:365px) {
+  .coverButton { padding-inline: 12px }
+  .coverButton, .coverText { font-size: .84rem; gap: 6px }
+  .coverLinks { gap: 15px }
+}
+@media (max-width:340px) {
+  .frontTools .weather { font-size: .78rem; gap: 3px }
+  .frontTools .weather b { font-size: .85rem }
+}
+@media (max-width:690px) and (max-height:clamp(648px, 155vw + 48px, 778px)) {
+  .frontTools { padding-right: calc(68px - 5.5vw) }
+  .frameControls .icon { display: none }
+  .frameControls { margin-left: 0 }
+}
+@media (max-width:420px) and (max-height:clamp(648px, 155vw + 48px, 778px)) {
+  .frameControls b, .frameControls > span { display: none }
+}
+
+/* The four most used chapters form one illustrated index. */
+.chapters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-bottom: 1px solid var(--line);
+  padding: clamp(30px,2.9vw,52px) 0;
+}
+.chapter {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .65vw;
+  color: var(--ink);
+}
+.chapter + .chapter { border-left: 1px solid var(--line) }
+.chapter > span:last-child {
+  display: inline-flex;
+  align-items: center;
+  gap: .55em;
+  font: 640 clamp(1rem,1.32vw,1.35rem)/1.35 Vineserif,Georgia,serif;
+  letter-spacing: -.02em;
+}
+.chapter svg { color: var(--accent) }
+.chapter:hover { color: var(--accent) }
+.etching {
+  display: block;
+  background: url('/plates.webp') no-repeat;
+  background-size: 200% 200%;
+  width: min(38%,128px);
+  aspect-ratio: 1.5;
+  mix-blend-mode: multiply;
+  transition: transform .3s ease;
+}
+.chapter-care .etching { background-position: 100% 0 }
+.chapter-calendar .etching { background-position: 0 100% }
+.chapter-forum .etching { background-position: 100% 100% }
+.chapter:hover .etching { transform: translateY(-3px) }
+.dark .etching { filter: invert(1) sepia(.85); mix-blend-mode: screen }
+.monthStory, .communityNotes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(34px, 5.2vw, 90px);
+  margin-block: clamp(48px,5.1vw,90px);
+}
+.monthStory {
+  align-items: center;
+  grid-template-columns: 1.14fr 1fr;
+}
+.monthStory > img {
+  width: 100%;
+  height: 100%;
+  max-height: 416px;
+  border-radius: 10px;
+  grid-row: 1;
+  aspect-ratio: 1.54;
+}
+.monthKicker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 580;
+  font-size: .93rem;
+  color: var(--accent);
+  margin-bottom: 17px;
+}
+.monthKicker span { height: 1px; width: 25px; background: var(--gold); margin-inline: 4px }
+.homeJournal h2 {
+  font-size: clamp(1.5rem, 2.15vw, 2.15rem);
+  font-weight: 650;
+  line-height: 1.37;
+}
+.monthText h2 { font-size: clamp(1.72rem,2.58vw,2.7rem) }
+.monthText ol {
+  margin: 18px 0 13px;
+  padding: 0;
+  list-style: none;
+  color: var(--ink);
+  counter-reset: tasks;
+}
+.monthText li {
+  padding: 13px 0;
+  display: flex;
+  align-items: baseline;
+  gap: 20px;
+  border-bottom: 1px solid var(--line);
+  counter-increment: tasks;
+}
+.monthText li::before {
+  content: counter(tasks, decimal-leading-zero);
+  color: var(--muted);
+  font: italic 1.05rem Georgia,serif;
+}
+.journalLink {
+  font-size: .95rem;
+  font-weight: 620;
+  color: var(--accent);
+  justify-content: start;
+}
+.journalLink:hover { text-decoration: underline; text-underline-offset: 5px }
+.journalLink:hover svg { transform: translateX(3px) }
+.communityNotes {
+  border-top: 1px solid var(--line);
+  padding-top: clamp(44px,4.3vw,72px);
+}
+.frontForum { align-self: center }
+.frontForum .spread { border-bottom: 1px solid var(--line); padding-bottom: 15px }
+.forumInvite p { line-height: 1.85; margin: 23px 0 12px; color: var(--muted); max-width: 30em }
+.leafStory {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  padding: clamp(28px,3.45vw,55px);
+  background: #123726;
+  color: #fffdf3;
+  border-radius: 10px;
+  align-self: center;
+}
+.leafStory img {
+  z-index: -1;
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  mask-image: linear-gradient(100deg, transparent 0%, rgba(0,0,0,.16) 55%, black);
+}
+.leafStory p { line-height: 1.75; margin: 12px 0 22px; max-width: 24em }
+.leafStory .coverButton { font-size: .93rem; min-height: 46px; padding: 12px 19px }
+@media (max-width:1130px) {
+  .chapter { flex-direction: column; gap: 13px }
+  .etching { width: min(65%,132px) }
+  .chapter > span:last-child { font-size: 1.16rem }
+  .chapter svg { width: 17px }
+}
+@media (max-width:900px) {
+  .chapter > span:last-child { font-size: 1.04rem }
+  .monthStory { grid-template-columns: .88fr 1fr; gap: 30px }
+  .monthText li { gap: 13px; font-size: .94rem }
+  .monthKicker { font-size: .83rem }
+  .monthKicker span { width: 14px }
+  .communityNotes { grid-template-columns: 1fr }
+  .forumInvite p { max-width: none }
+  .leafStory p { max-width: 70% }
+}
+@media (max-width:720px) {
+  .chapters { grid-template-columns: 1fr 1fr; gap: 26px 0 }
+  .chapter:nth-child(3) { border: 0 }
+  .chapter { gap: 12px }
+  .etching { width: min(68%,130px) }
+  .chapter > span:last-child { font-size: clamp(.88rem,4.1vw,1.2rem); gap: 6px }
+  .chapter svg { width: 16px }
+  .monthStory, .communityNotes { grid-template-columns: 1fr; margin-block: 36px; gap: 24px }
+  .communityNotes { padding-top: 32px }
+  .monthStory > img { aspect-ratio: 1.85 }
+  .monthKicker { margin-bottom: 10px }
+  .monthText ol { margin: 9px 0 5px }
+  .monthText li { padding-block: 11px }
+  .frontForum .spread { gap: 2px; padding-bottom: 7px }
+  .forumInvite p { margin: 14px 0 2px }
+  .leafStory p { max-width: 94% }
+  .frontHeader ~ footer .foot .logo { flex-basis: 100% }
+  .frontHeader ~ footer .foot { row-gap: 7px }
+  .frontHeader ~ footer .note { margin-top: 18px }
+}
+

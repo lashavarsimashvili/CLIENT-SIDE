@@ -1,5 +1,7 @@
 # Vineyard photography
 
+The homepage uses AI-generated artwork for the desktop and mobile vineyard views (`valley.webp` and `valley-mobile.webp`) and the four illustrated guide links (`plates.webp`). The views depict an imagined landscape.
+
 The following photographs in `public/` are served locally. Each link opens the original photograph and its photographer credit. These images are used under the [Unsplash License](https://unsplash.com/license).
 
 The photos illustrate vineyard work and seasonal conditions. They do not verify a specific grape variety, disease, farm or location.

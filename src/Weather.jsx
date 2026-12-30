@@ -64,7 +64,7 @@ export function Weather({ large = false }) {
       <button
         className="weather"
         aria-haspopup="dialog"
-        aria-label={towns[city] + ' · ' + temp + ' · ამინდის პროგნოზი'}
+        aria-label={`${weather?.stale ? '≈ ' : ''}${temp} ${towns[city]} · ამინდის პროგნოზი`}
         onClick={() => modal({ type: 'weather' })}
       >
         {createElement(I, { color: '#ffcf71', size: 30 })}
@@ -72,7 +72,7 @@ export function Weather({ large = false }) {
           {weather?.stale ? '≈ ' : ''}
           {temp}
         </b>
-        <span />
+        <span aria-hidden="true"> </span>
         <MapPin size={17} />
         {towns[city]}
         <ChevronDown size={16} />

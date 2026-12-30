@@ -99,7 +99,28 @@ test('an empty thread goes straight to the reply box', () => {
   expect(screen.getByLabelText('შენი პასუხი')).toBeVisible()
 })
 
-test('carousel files stay separate from the new cards and catalog images', () => {
+test('the opening slide uses the vineyard artwork for each screen size', () => {
+  mount({ city: 0 }, <Home />)
+  const hero = screen.getByRole('region', { name: 'მევენახის გზამკვლევი' })
+  const sources = hero.querySelectorAll('picture source')
+  expect(sources[0]).toHaveAttribute('media', '(max-width: 690px)')
+  expect(sources[0]).toHaveAttribute('srcset', '/valley-mobile.webp')
+  expect(sources[1]).toHaveAttribute('srcset', '/valley.webp')
+  fireEvent.click(within(hero).getByRole('button', { name: 'შემდეგი სლაიდი' }))
+  expect(hero.querySelector('picture source')).toBeNull()
+  fireEvent.click(within(hero).getByRole('button', { name: 'წინა სლაიდი' }))
+  expect(hero.querySelector('picture source')).toHaveAttribute('srcset', '/valley-mobile.webp')
+})
+
+test('the illustrated guide links to all four sections', () => {
+  mount({ city: 0 }, <Home />)
+  const guide = screen.getByRole('navigation', { name: 'გზამკვლევის განყოფილებები' })
+  expect(within(guide).getAllByRole('link').map(link => link.getAttribute('href'))).toEqual([
+    '/grapes.html', '/care.html', '/calendar.html', '/forum.html',
+  ])
+})
+
+test('carousel files stay separate from the journal and catalog images', () => {
   mount({ city: 0 }, <Home />)
   const slides = document.querySelectorAll('.dots button')
   expect(slides.length).toBe(3)
@@ -108,9 +129,12 @@ test('carousel files stay separate from the new cards and catalog images', () =>
     fireEvent.click(button)
     expect(document.querySelector('.heroimg')).toHaveAttribute('src', originals[i])
   })
-  for (const photo of document.querySelectorAll('.below img')) {
-    expect(originals).not.toContain(photo.getAttribute('src'))
+  const artwork = [...originals, '/valley.webp', '/valley-mobile.webp']
+  const journalPhotos = document.querySelectorAll('#explore img')
+  expect(journalPhotos.length).toBeGreaterThan(0)
+  for (const photo of journalPhotos) {
+    expect(artwork).not.toContain(photo.getAttribute('src'))
   }
-  expect(Object.values(img).filter(path => originals.includes(path))).toEqual([])
+  expect(Object.values(img).filter(path => artwork.includes(path))).toEqual([])
   expect(screen.queryByText(/0 პასუხი/)).toBeNull()
 })
