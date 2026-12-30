@@ -32,6 +32,7 @@ import { matchesSearch } from './search'
 import { useApp, current, img } from './context'
 
 import { sections, items, meta } from './navigation'
+import './catalog.css'
 const slides = [
   [
     'საქართველო —',
@@ -469,6 +470,9 @@ function Catalog({ savedOnly = false }) {
                   <small>{care ? a[1] : a[1] + ' · ' + a[2]}</small>
                   {savedOnly ? <h3>{a[0]}</h3> : <h2 className="cardTitle">{a[0]}</h2>}
                   <p>{care ? a[3] : a[4]}</p>
+                  {!savedOnly && (
+                    <span className="readMore accent">ვრცლად <ArrowRight size={16} /></span>
+                  )}
                 </div>
               </button>
               {care && (
@@ -695,10 +699,15 @@ function Profile() {
     </div>
   )
 }
+const catalogIntro = {
+  grapes: 'შეადარე ქართული ვაზის ჯიშები ფერისა და რეგიონის მიხედვით.',
+  care: 'ვენახის სეზონური სამუშაოები, მოვლის მეთოდები და დაავადების ნიშნები.',
+}
+
 export function Inside() {
   const { page, modal, needUser, user, thread, busy, error, refresh } = useApp()
   return (
-    <div className="wrap inside">
+    <div className="wrap inside" data-catalog={catalogIntro[page] ? page : undefined}>
       <nav className="crumb" aria-label="გვერდის მდებარეობა">
         <SiteLink page="home">მთავარი</SiteLink>
         <ChevronRight size={15} />
@@ -708,6 +717,7 @@ export function Inside() {
         <h1>
           {page === 'forum' ? 'მევენახეთა ფორუმი' : meta[page]} <Vine />
         </h1>
+        {catalogIntro[page] && <p>{catalogIntro[page]}</p>}
         {(page === 'market' || (page === 'forum' && !thread)) && (
           <button
             className="btn"
