@@ -21,6 +21,7 @@ api.interceptors.response.use(
     const error = new Error(
       data?.message || 'სერვერთან კავშირი ვერ დამყარდა. სცადე ხელახლა.',
     )
+    error.status = e.response?.status
     if (data?.usage) {
       error.usage = data.usage
       error.rateLimited = e.response.status === 429
@@ -28,16 +29,24 @@ api.interceptors.response.use(
     return Promise.reject(error)
   },
 )
-export async function feed(path) {
+function withPhoto(item) {
+  return { ...item, photo: item.photo ? base + item.photo.slice(4) : '' }
+}
+export async function feed(path, thread) {
+  // A vote only needs to refresh its own discussion, not every forum page.
+  if (thread) {
+    if (!/^[a-f\d]{24}$/i.test(thread)) return []
+    try {
+      return [withPhoto(await api.get('/questions/' + thread))]
+    } catch (error) {
+      if (error.status === 404) return []
+      throw error
+    }
+  }
   const all = []
   for (let page = 1; ; page++) {
     const { items, more } = await api.get('/' + path, { params: { page } })
-    all.push(
-      ...items.map((d) => ({
-        ...d,
-        photo: d.photo ? base + d.photo.slice(4) : '',
-      })),
-    )
+    all.push(...items.map(withPhoto))
     if (!more) return all
   }
 }

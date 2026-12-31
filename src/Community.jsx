@@ -1,7 +1,7 @@
 import { GuideAdmin } from './GuideAdmin'
 import { icon } from './icon'
 import { useState, useEffect, useRef, useId } from 'react'
-import { Heart, MessageCircle, Trash2, Pencil, ArrowLeft, Reply } from 'lucide-react'
+import { Heart, MessageCircle, Trash2, Pencil, ArrowLeft, Reply, Award } from 'lucide-react'
 import { api } from './api'
 import { useApp } from './context'
 import { Avatar, Empty, Filters, NoMatches, SiteLink } from './ui'
@@ -96,8 +96,62 @@ function ReplyBox({ question, inline = false }) {
   )
 }
 
+function ForumReply({ questionId, reply, best }) {
+  const { needUser, user, mutate, modal } = useApp()
+  const [saving, setSaving] = useState(false)
+  const path = '/questions/' + questionId + '/replies/' + reply.id
+  const liked = !!user && !!reply.liked
+  const canDelete = user && (reply.owner === user.id || user.role === 'admin')
+  function vote() {
+    if (saving) return
+    needUser(async () => {
+      setSaving(true)
+      try {
+        await mutate(() => api.put(path + '/like', { liked: !liked }))
+      } finally {
+        setSaving(false)
+      }
+    })
+  }
+  return (
+    <article className={'row reply' + (best ? ' bestReply' : '')}>
+      <Avatar text={reply.user} />
+      <div>
+        <div className="row replyAuthor">
+          <b>{reply.user}</b>
+          {best && (
+            <span className="bestLabel">
+              <Award size={17} aria-hidden="true" />
+              საუკეთესო პასუხი
+            </span>
+          )}
+        </div>
+        <p>{reply.text}</p>
+        <div className="row replyActions">
+          <button
+            type="button"
+            className="replyLike"
+            aria-label="პასუხის მოწონება"
+            aria-pressed={liked}
+            aria-describedby={'votes-' + reply.id}
+            title={liked ? 'მოწონების გაუქმება' : 'პასუხის მოწონება'}
+            disabled={saving}
+            onClick={vote}
+          >
+            <Heart size={18} fill={liked ? 'currentColor' : 'none'} aria-hidden="true" />
+            <span id={'votes-' + reply.id}>{reply.likes ?? 0}</span>
+          </button>
+          {canDelete && icon(Trash2, 'პასუხის წაშლა', () => modal({
+            type: 'delete', url: path, t: { title: reply.text },
+          }), 'end')}
+        </div>
+      </div>
+    </article>
+  )
+}
+
 export function Forum() {
-  const { questions, thread, modal, needUser, user, mutate } = useApp()
+  const { questions, thread, needUser, mutate } = useApp()
   const [tab, set] = useState('ყველა'),
     [query, search] = useState('')
   const q = questions.find((t) => t.id === thread)
@@ -172,26 +226,13 @@ export function Forum() {
         {q.replies.length > 0 && (
           <h2 className="cardTitle">პასუხები ({q.replies.length})</h2>
         )}
-        {q.replies.map((r) => (
-          <div key={r.id} className="row reply">
-            <Avatar text={r.user} />
-            <div>
-              <b>{r.user}</b>
-              <p>{r.text}</p>
-            </div>
-            {user && (r.owner === user.id || user.role === 'admin') &&
-              icon(
-                Trash2,
-                'პასუხის წაშლა',
-                () =>
-                  modal({
-                    type: 'delete',
-                    url: '/questions/' + q.id + '/replies/' + r.id,
-                    t: { title: r.text },
-                  }),
-                'end',
-              )}
-          </div>
+        {q.replies.map((reply, index) => (
+          <ForumReply
+            key={reply.id}
+            questionId={q.id}
+            reply={reply}
+            best={index === 0 && reply.likes > 0}
+          />
         ))}
         <ReplyBox question={q} />
       </div>

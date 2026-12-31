@@ -8,7 +8,7 @@ import { Home } from './Pages'
 import { ctx, img } from './context'
 import { api } from './api'
 
-vi.mock('./api', () => ({ api: { post: vi.fn() } }))
+vi.mock('./api', () => ({ api: { post: vi.fn(), put: vi.fn() } }))
 vi.mock('./forecast', () => ({ forecast: () => new Promise(() => {}) }))
 
 const first = {
@@ -91,6 +91,48 @@ test('a guest can read replies and is prompted to sign in before posting', () =>
   fireEvent.click(screen.getByRole('button', { name: 'შესვლა და პასუხის დამატება' }))
   expect(needUser).toHaveBeenCalledOnce()
   expect(api.post).not.toHaveBeenCalled()
+})
+
+test('guests can read unranked replies but need to log in to like one', () => {
+  const needUser = vi.fn()
+  mount({ user: null, needUser, thread: 'b' })
+  expect(screen.queryByText('საუკეთესო პასუხი')).toBeNull()
+  const like = screen.getByRole('button', { name: 'პასუხის მოწონება' })
+  expect(like).toHaveTextContent('0')
+  fireEvent.click(like)
+  expect(needUser).toHaveBeenCalledOnce()
+  expect(api.put).not.toHaveBeenCalled()
+})
+
+test('only the first ranked reply has a badge, and an existing vote can be removed', async () => {
+  const replies = [
+    { ...second.replies[0], likes: 3, liked: true },
+    { id: 's', text: 'სხვა პასუხი', user: 'თამარი', likes: 3, liked: false },
+  ]
+  mount({ questions: [{ ...second, replies }], thread: 'b' })
+  const best = screen.getByText('საუკეთესო პასუხი').closest('article')
+  expect(best).toHaveTextContent(second.replies[0].text)
+  const like = within(best).getByRole('button', { name: 'პასუხის მოწონება', pressed: true })
+  expect(like).toHaveTextContent('3')
+  fireEvent.click(like)
+  await waitFor(() => expect(like).toBeEnabled())
+  expect(api.put).toHaveBeenCalledExactlyOnceWith('/questions/b/replies/r/like', { liked: false })
+})
+
+test('one pending vote prevents a second submission and leaves the draft in place', async () => {
+  const pending = Promise.withResolvers()
+  api.put.mockReturnValueOnce(pending.promise)
+  mount({ thread: 'b' })
+  const draft = screen.getByLabelText('შენი პასუხი')
+  fireEvent.change(draft, { target: { value: 'ჩემი ტექსტი' } })
+  const like = screen.getByRole('button', { name: 'პასუხის მოწონება', pressed: false })
+  fireEvent.click(like)
+  expect(like).toBeDisabled()
+  fireEvent.click(like)
+  expect(api.put).toHaveBeenCalledExactlyOnceWith('/questions/b/replies/r/like', { liked: true })
+  pending.resolve({ likes: 1, liked: true })
+  await waitFor(() => expect(like).toBeEnabled())
+  expect(draft).toHaveValue('ჩემი ტექსტი')
 })
 
 test('an empty thread goes straight to the reply box', () => {

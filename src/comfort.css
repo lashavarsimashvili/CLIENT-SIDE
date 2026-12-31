@@ -196,7 +196,64 @@ main > .loadNotice, main > [role="alert"] {
   min-width: 0;
   flex: 1;
 }
+.reply {
+  padding: 0 clamp(12px, 2vw, 22px) 10px;
+  border-bottom: 1px solid var(--line);
+}
+.reply.bestReply {
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding-top: 18px;
+}
+.bestReply .avatar {
+  background: var(--paper);
+}
+.replyAuthor {
+  gap: 4px 14px;
+  margin-bottom: 5px;
+}
+.reply .replyAuthor b {
+  min-width: 0;
+}
+.bestLabel, .replyLike {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  font-weight: 620;
+}
+.bestLabel {
+  font-size: .85rem;
+}
+.bestLabel svg {
+  flex-shrink: 0;
+}
+.reply p {
+  color: var(--ink);
+}
+.replyActions {
+  margin-top: 5px;
+}
+.replyLike {
+  min-width: 44px;
+  min-height: 44px;
+  font-size: .92rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.replyLike:hover, .replyLike[aria-pressed="true"] {
+  color: var(--accent);
+}
 @media (max-width: 480px) {
+  .reply {
+    gap: 10px;
+  }
+  .reply .avatar {
+    width: 36px;
+    height: 36px;
+    font-size: .8rem;
+  }
   .feedback {
     column-gap: 12px;
   }

@@ -211,10 +211,12 @@ function Site() {
   const busy = !!source && !current?.items && !error
   const questions = source === 'questions' ? current?.items || [] : []
   const goods = source === 'listings' ? current?.items || [] : []
+  const threadViewer = thread && user?.id
   useEffect(() => {
     if (!source) return
     let active = true
-    feed(source).then(
+    const request = thread ? feed(source, thread) : feed(source)
+    request.then(
       (items) => {
         if (active) setResult({ source, key, tick, items })
       },
@@ -225,7 +227,7 @@ function Site() {
     return () => {
       active = false
     }
-  }, [tick, source, key])
+  }, [tick, source, key, thread, threadViewer])
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark)
     localStorage.setItem('dark', dark)
