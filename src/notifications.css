@@ -1,0 +1,144 @@
+.noticeBell { position: relative }
+.noticeBell > span {
+  position: absolute;
+  inset: 1px 0 auto auto;
+  min-width: 18px;
+  padding: 0 4px;
+  border-radius: 12px;
+  background: #b73537;
+  color: #fff;
+  font: 700 11px/18px Vinesans, sans-serif;
+}
+.drop.inboxMenu {
+  display: flex;
+  flex-direction: column;
+  width: min(386px, 94vw);
+  max-height: min(650px, 100dvh - 108px);
+  top: calc(100% - 4px);
+  left: auto;
+  right: 3%;
+  overflow: hidden;
+  padding: 0;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  font-weight: 400;
+  z-index: 2;
+}
+.inboxHead, .noticeName, .readAll {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.inboxHead {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  padding: 9px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.inboxHead b { font: 680 1.07rem Vineserif, Georgia, serif }
+.readAll {
+  min-height: 42px;
+  font-size: .81rem;
+  color: var(--accent);
+  font-weight: 590;
+}
+.readAll:hover, .inboxMore:hover { text-decoration: underline; text-underline-offset: 3px }
+.inboxList { overflow-y: auto; overscroll-behavior: contain }
+.noticeRow, .inboxMenu .noticeRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 15px 17px;
+  color: var(--ink);
+  font-size: .9rem;
+  line-height: 1.5;
+  border-radius: 0;
+  text-align: left;
+}
+.noticeRow + .noticeRow { border-top: 1px solid var(--line) }
+.noticeRow[data-unread] { background: color-mix(in srgb, var(--soft) 58%, var(--paper)) }
+.noticeRow:hover { background: var(--soft) }
+.noticeRow:focus-visible { outline-offset: -3px }
+.noticeAvatar, .noticeAvatar .avatar {
+  width: 39px;
+  height: 39px;
+  border-radius: 50%;
+  color: var(--green);
+  background: var(--soft);
+}
+.noticeAvatar {
+  display: grid;
+  place-items: center;
+  position: relative;
+  flex: none;
+}
+.noticeAvatar span:not(.avatar) {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  background: var(--btn);
+  color: white;
+  padding: 3px;
+  border: 2px solid var(--paper);
+  border-radius: 50%;
+}
+.noticeCopy { display: grid; flex: 1; min-width: 0; gap: 2px; overflow-wrap: anywhere }
+.noticeName { justify-content: space-between }
+.unreadDot { flex: none; background: var(--accent); width: 8px; height: 8px; border-radius: 50% }
+.noticeExcerpt {
+  color: var(--muted);
+  font-size: .87rem;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.noticeCopy time { color: var(--muted); font-size: .78rem; margin-top: 2px }
+.inboxMore, .drop .inboxMore {
+  display: flex;
+  justify-content: center;
+  padding: 14px 10px;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  font-size: .87rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+.noticeEmpty {
+  text-align: center;
+  padding: 32px 22px;
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+}
+.noticeEmpty svg { color: var(--accent) }
+.noticePopup {
+  position: fixed;
+  right: 3vw;
+  top: 100px;
+  width: min(370px, 94vw);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  background: var(--paper);
+  z-index: 6;
+  overflow: hidden;
+}
+.noticePopup .noticeRow { padding-right: 48px }
+.noticePopup .icon { position: absolute; right: 2px; top: 4px }
+.noticePopup .unreadDot, body:has(.inboxMenu) .noticePopup { display: none }
+@media (min-width:620px) {
+  .drop.inboxMenu { right: max(6.5%, (100vw - 1320px) / 2) }
+  .inboxPage .noticeRow { padding: 19px 24px; font-size: 1rem }
+}
+@media (max-width:390px) {
+  .head:has(.noticeBell) { width: 94%; gap: 4px }
+  .head:has(.noticeBell) .actions { gap: 0 }
+  .inboxHead { padding-inline: 12px }
+  .inboxHead b { font-size: .97rem }
+  .readAll { gap: 4px; font-size: .78rem }
+}

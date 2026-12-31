@@ -172,8 +172,10 @@ main > .loadNotice, main > [role="alert"] {
   padding: 8px 15px;
   min-height: 44px;
 }
-.feedback:has(.replyBox) {
-  row-gap: 12px;
+.reply[data-highlighted] {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  scroll-margin-top: 105px;
 }
 .replyBox {
   display: grid;

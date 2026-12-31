@@ -58,6 +58,7 @@ export const pages = {
   },
 }
 const excluded = {
+  notifications: 'შეტყობინებები',
   admin: 'მართვის პანელი',
   profile: 'ჩემი პროფილი',
   vine: 'ჩემი ვენახი',

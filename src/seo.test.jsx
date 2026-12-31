@@ -38,6 +38,7 @@ const publicPaths = {
   about: '/about.html', forum: '/forum.html', market: '/market.html',
 }
 const privatePaths = {
+  notifications: '/notifications.html',
   admin: '/admin.html', profile: '/profile.html', vine: '/vine.html', 'forum/fixture': '/thread.html?id=fixture',
 }
 const canonical = () => document.querySelector('link[rel="canonical"]')?.href
@@ -62,7 +63,7 @@ for (const [name, path] of Object.entries({ ...publicPaths, ...privatePaths })) 
         expect(robots()).toContain('noindex')
         expect(canonical()).toBeUndefined()
         expect(document.head.querySelector('script[type="application/ld+json"]')).toBeNull()
-        if (name === 'profile' || name === 'admin') {
+        if (name === 'profile' || name === 'admin' || name === 'notifications') {
           expect(await within(document.querySelector('main')).findByText('შესვლა')).toBeVisible()
           expect(api.get).not.toHaveBeenCalledWith('/admin/users')
         }

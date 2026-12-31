@@ -18,6 +18,8 @@ import { sections } from './navigation'
 import { hrefFor, legacyTarget, pageKey, updateHead } from './seo'
 import { Header, Logo, Home, Inside } from './Pages'
 import { Dialog } from './Dialogs'
+import { useInbox } from './useInbox'
+import { NotificationPage, NotificationPopup } from './Notifications'
 export default function App() {
   const { hash } = useLocation()
   const target = legacyTarget(hash)
@@ -43,6 +45,8 @@ function Site() {
     [tick, setTick] = useState(0),
     [ready, start] = useState(!sessionStorage.getItem('token'))
   const profile = page === 'profile' && !!user
+  const before = page === 'notifications' ? new URLSearchParams(location.search).get('before') : null
+  const inbox = useInbox(user?.id, before)
   const needsGuide =
     ['home', 'grapes', 'calendar', 'care', 'vine'].includes(page) ||
     profile ||
@@ -204,7 +208,7 @@ function Site() {
       : page === 'forum' || page === 'home' || profile
         ? 'questions'
         : null
-  const key = location.pathname + location.search
+  const key = location.pathname + location.search + (thread ? location.hash : '')
   const current =
     source && result?.source === source && result.key === key ? result : null
   const error = current?.tick === tick ? current.error || '' : ''
@@ -235,7 +239,7 @@ function Site() {
   useEffect(() => {
     window.scrollTo(0, 0)
     updateHead(route)
-  }, [route, thread])
+  }, [route, thread, before])
   const done = user?.done || [],
     saved = user?.saved || [],
     vine = user?.vine
@@ -265,6 +269,7 @@ function Site() {
         tasks,
         page,
         thread,
+        inbox,
         go,
         dark,
         setDark,
@@ -308,9 +313,10 @@ function Site() {
             <LoadStatus />
           )
         ) : (
-          <Routes location={'/' + page}>
+          <Routes location={{ ...location, pathname: '/' + page }}>
             <Route path="home" element={<Home />} />
             <Route path="profile" element={guarded(<Inside />)} />
+            <Route path="notifications" element={guarded(<NotificationPage />)} />
             <Route
               path="admin"
               element={guarded(
@@ -368,6 +374,7 @@ function Site() {
         <span>ვაზი AI</span>
       </button>
       {dialog && <Dialog key={dialog.type} />}
+      {user && <NotificationPopup />}
       {toast && (
         <div className="toast" role="status">
           {toast}

@@ -1,6 +1,8 @@
 import { GuideAdmin } from './GuideAdmin'
 import { icon } from './icon'
-import { useState, useEffect, useRef, useId } from 'react'
+import { useState, useEffect } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { hrefFor } from './seo'
 import { Heart, MessageCircle, Trash2, Pencil, ArrowLeft, Reply, Award } from 'lucide-react'
 import { api } from './api'
 import { useApp } from './context'
@@ -16,22 +18,10 @@ function QuestionBody({ item }) {
   )
 }
 
-function ReplyBox({ question, inline = false }) {
+function ReplyBox({ question }) {
   const { needUser, mutate, user } = useApp()
-  const [open, setOpen] = useState(!inline)
   const [answer, reply] = useState('')
   const [sending, setSending] = useState(false)
-  const trigger = useRef(null)
-  const input = useRef(null)
-  const id = useId()
-  useEffect(() => {
-    if (inline && open) input.current?.focus()
-  }, [inline, open])
-
-  function close() {
-    setOpen(false)
-    trigger.current?.focus()
-  }
   function send(e) {
     e.preventDefault()
     const text = answer.trim()
@@ -43,60 +33,35 @@ function ReplyBox({ question, inline = false }) {
           () => api.post('/questions/' + question.id + '/replies', { text }),
           'პასუხი დაემატა',
         )
-        if (posted) {
-          reply('')
-          if (inline) close()
-        }
+        if (posted) reply('')
       } finally {
         setSending(false)
       }
     })
   }
   return (
-    <>
-      {inline && (
-        <button
-          ref={trigger}
-          type="button"
-          className="end accent replyTrigger"
-          aria-expanded={open}
-          aria-controls={open ? id : undefined}
-          disabled={sending}
-          onClick={() => open ? close() : setOpen(true)}
-        >
-          <Reply size={18} />
-          {open ? 'დაკეცვა' : 'უპასუხე'}
+    <form className="replyBox" aria-busy={sending} onSubmit={send}>
+      <label htmlFor="answer">შენი პასუხი</label>
+      <textarea
+        id="answer"
+        readOnly={sending}
+        required
+        maxLength={1600}
+        placeholder="დაწერე პასუხი…"
+        value={answer}
+        onChange={(e) => reply(e.target.value)}
+      />
+      <div className="spread">
+        <small>{answer.length} / 1600</small>
+        <button className="btn" disabled={sending || !answer.trim()}>
+          {sending ? 'იგზავნება…' : user ? 'პასუხის დამატება' : 'შესვლა და პასუხის დამატება'}
         </button>
-      )}
-      {open && (
-        <form id={id} className="replyBox" aria-busy={sending} onSubmit={send}>
-          <label htmlFor={id + '-text'}>შენი პასუხი</label>
-          <textarea
-            id={id + '-text'}
-            ref={input}
-            readOnly={sending}
-            required
-            maxLength={1600}
-            placeholder="დაწერე პასუხი…"
-            value={answer}
-            onChange={(e) => reply(e.target.value)}
-            onKeyDown={(e) => {
-              if (inline && e.key === 'Escape' && !sending) close()
-            }}
-          />
-          <div className="spread">
-            <small>{answer.length} / 1600</small>
-            <button className="btn" disabled={sending || !answer.trim()}>
-              {sending ? 'იგზავნება…' : user ? 'პასუხის დამატება' : 'შესვლა და პასუხის დამატება'}
-            </button>
-          </div>
-        </form>
-      )}
-    </>
+      </div>
+    </form>
   )
 }
 
-function ForumReply({ questionId, reply, best }) {
+function ForumReply({ questionId, reply, best, highlighted }) {
   const { needUser, user, mutate, modal } = useApp()
   const [saving, setSaving] = useState(false)
   const path = '/questions/' + questionId + '/replies/' + reply.id
@@ -114,7 +79,12 @@ function ForumReply({ questionId, reply, best }) {
     })
   }
   return (
-    <article className={'row reply' + (best ? ' bestReply' : '')}>
+    <article
+      id={'reply-' + reply.id}
+      tabIndex={-1}
+      data-highlighted={highlighted || undefined}
+      className={'row reply' + (best ? ' bestReply' : '')}
+    >
       <Avatar text={reply.user} />
       <div>
         <div className="row replyAuthor">
@@ -155,6 +125,17 @@ export function Forum() {
   const [tab, set] = useState('ყველა'),
     [query, search] = useState('')
   const q = questions.find((t) => t.id === thread)
+  const { hash, key } = useLocation()
+  useEffect(() => {
+    if (!q?.id || !hash) return
+    const target = document.getElementById(hash.slice(1))
+    if (!target || !target.matches('.reply, #answer')) return
+    const frame = requestAnimationFrame(() => {
+      target.focus({ preventScroll: true })
+      target.scrollIntoView({ block: 'center' })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [hash, key, q?.id])
   const hits = questions.filter(
     (t) =>
       (tab === 'ყველა' || t.category === tab) &&
@@ -196,8 +177,9 @@ export function Forum() {
             )
           }
           aria-label="მოწონება"
+          aria-pressed={!!t.liked}
         >
-          <Heart size={18} />
+          <Heart size={18} fill={t.liked ? 'currentColor' : 'none'} />
           {t.likes}
         </button>
         {!thread && t.replies.length > 0 && (
@@ -206,7 +188,12 @@ export function Forum() {
             {t.replies.length} პასუხი
           </SiteLink>
         )}
-        {!thread && <ReplyBox question={t} inline />}
+        {!thread && (
+          <Link className="end accent replyTrigger" to={hrefFor('forum/' + t.id) + '#answer'}>
+            <Reply size={18} />
+            უპასუხე
+          </Link>
+        )}
       </div>
     </article>
   )
@@ -232,6 +219,7 @@ export function Forum() {
             questionId={q.id}
             reply={reply}
             best={index === 0 && reply.likes > 0}
+            highlighted={hash === '#reply-' + reply.id}
           />
         ))}
         <ReplyBox question={q} />

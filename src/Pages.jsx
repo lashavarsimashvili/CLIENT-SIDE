@@ -27,6 +27,7 @@ import {
 import { months } from './data.js'
 
 import { Weather } from './Weather'
+import { NotificationBell } from './Notifications'
 import { Market, Forum } from './Community'
 import { Avatar, Filters, LoadStatus, NoMatches, Empty, SiteLink } from './ui'
 import { matchesSearch } from './search'
@@ -214,7 +215,7 @@ export function Header() {
                   }
                   aria-expanded={menu === 'guide'}
                   aria-controls={menu === 'guide' ? 'guide-links' : undefined}
-                  onClick={() => set(menu ? '' : 'guide')}
+                  onClick={() => set(menu === 'guide' ? '' : 'guide')}
                 >
                   {meta[id]}
                   <ChevronDown size={15} />
@@ -251,6 +252,10 @@ export function Header() {
             () => setDark(!dark),
             'mode',
           )}
+          {user && <NotificationBell
+            open={menu === 'notifications'}
+            toggle={() => set(menu === 'notifications' ? '' : 'notifications')}
+          />}
           <div className="auth">{auth}</div>
           <button
             className="icon mobile"
